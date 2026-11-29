@@ -55,10 +55,10 @@ Paired vs A1 and pre-declared criteria (S1 β0 −20 %, S2 Dice ≥ −1 pp, S3 
 
 | Arm | Δβ0 error | ΔDice pp | Δthin pp | Δthick pp | S1 | S2 | S3 | S4 |
 |---|---|---|---|---|---|---|---|---|
-| A2 | +59.9 % | +0.34 | +5.26 | +0.83 | ✓ | ✓ | ✓ | ✓ |
-| A3 | +35.2 % | -2.30 | +20.58 | +2.17 | ✓ | ✗ | ✓ | ✓ |
-| A3o | +16.4 % | -0.42 | +11.64 | +1.76 | ✗ | ✓ | ✓ | ✓ |
-| A4 | +44.1 % | -3.68 | +24.17 | +2.42 | ✓ | ✗ | ✓ | ✓ |
+| A2 | -59.9 % | +0.34 | +5.26 | +0.83 | ✓ | ✓ | ✓ | ✓ |
+| A3 | -35.2 % | -2.30 | +20.58 | +2.17 | ✓ | ✗ | ✓ | ✓ |
+| A3o | -16.4 % | -0.42 | +11.64 | +1.76 | ✗ | ✓ | ✓ | ✓ |
+| A4 | -44.1 % | -3.68 | +24.17 | +2.42 | ✓ | ✗ | ✓ | ✓ |
 
 Official-code check: `results/verify_official/verify_log.txt` (our losses/metric = official clDice and Skeleton-Recall code, max |diff| = 0). Report: `report/P34_report.pdf`, slides: `report/P34_slides.pptx`.
 <!--RESULTS_END-->

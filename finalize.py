@@ -51,7 +51,7 @@ def readme_results():
           "| Arm | Δβ0 error | ΔDice pp | Δthin pp | Δthick pp | S1 | S2 | S3 | S4 |", "|---|---|---|---|---|---|---|---|---|"]
     for a in [x for x in ["A2", "A3", "A3o", "A4"] if x in dec]:
         d = dec[a]; ok = lambda b: "✓" if b else "✗"
-        L.append(f"| {a} | {d['b0_reduction_pct']:+.1f} % | {d['d_dice_pp']:+.2f} | {d['d_thin_pp']:+.2f} | {d['d_thick_pp']:+.2f} | "
+        L.append(f"| {a} | {-d['b0_reduction_pct']:+.1f} % | {d['d_dice_pp']:+.2f} | {d['d_thin_pp']:+.2f} | {d['d_thick_pp']:+.2f} | "
                  f"{ok(d['S1'])} | {ok(d['S2'])} | {ok(d['S3'])} | {ok(d['S4'])} |")
     L += ["", "Official-code check: `results/verify_official/verify_log.txt` (our losses/metric = official clDice and "
           "Skeleton-Recall code, max |diff| = 0). Report: `report/P34_report.pdf`, slides: `report/P34_slides.pptx`."]

@@ -94,7 +94,7 @@ def story():
         f"evaluation code, {NSEED} seed{'s' if NSEED > 1 else ''}) we compare a plain Dice+BCE U-Net with two published topology-aware losses, "
         f"soft-clDice (CVPR'21) and Skeleton Recall (ECCV'24). We also test our own small extension, a thin-vessel-weighted Skeleton Recall. "
         f"The baseline reaches Dice {pc(a1.dice)}% but over-counts components by &beta;<sub>0</sub> error {a1.b0_err:.1f} per image. "
-        f"The largest connectivity gain comes from {best_b0} ({dec[best_b0]['b0_reduction_pct']:+.1f}% &beta;<sub>0</sub> error relative to the baseline; Dice "
+        f"The largest connectivity gain comes from {best_b0} (&beta;<sub>0</sub> error {-dec[best_b0]['b0_reduction_pct']:+.1f}% relative to the baseline; Dice "
         f"{dec[best_b0]['d_dice_pp']:+.2f} pp; thin recall {dec[best_b0]['d_thin_pp']:+.2f} pp). "
         + ("At least one arm passes all four pre-declared success criteria. " if any_pass else
            "No arm passes all four pre-declared success criteria (S1&ndash;S4), so we report this as an honest partial/negative result. ")
@@ -180,7 +180,7 @@ def story():
     rows = [["Arm", "&Delta;&beta;<sub>0</sub> err", "&Delta;Dice pp", "&Delta;thin pp", "&Delta;thick pp", "folds b0/thin", "S1", "S2", "S3", "S4"]]
     for a in ARMS:
         d = dec[a]
-        rows.append([a, f"{d['b0_reduction_pct']:+.1f}%", f"{d['d_dice_pp']:+.2f}", f"{d['d_thin_pp']:+.2f}<br/>[{d['ci_thin_pp'][0]:+.1f},{d['ci_thin_pp'][1]:+.1f}]",
+        rows.append([a, f"{-d['b0_reduction_pct']:+.1f}%", f"{d['d_dice_pp']:+.2f}", f"{d['d_thin_pp']:+.2f}<br/>[{d['ci_thin_pp'][0]:+.1f},{d['ci_thin_pp'][1]:+.1f}]",
                      f"{d['d_thick_pp']:+.2f}", f"{d['folds_b0_better']}/4, {d['folds_thin_better']}/4",
                      yes(d["S1"]), yes(d["S2"]), yes(d["S3"]), yes(d["S4"])])
     s += [KeepTogether([p("Table 2. Paired differences vs. A1 on matched held-out images (95% bootstrap CI over images), and the pre-declared "
@@ -190,7 +190,7 @@ def story():
     txt = []
     for a in ARMS:
         d = dec[a]
-        txt.append(f"{a} changes &beta;<sub>0</sub> error by {d['b0_reduction_pct']:+.1f}% (better in {d['folds_b0_better']}/4 folds), "
+        txt.append(f"{a} changes &beta;<sub>0</sub> error by {-d['b0_reduction_pct']:+.1f}% (better in {d['folds_b0_better']}/4 folds), "
                    f"Dice by {d['d_dice_pp']:+.2f} pp, thin recall by {d['d_thin_pp']:+.2f} pp and thick recall by {d['d_thick_pp']:+.2f} pp")
     h2 = all(abs(dec[a]["d_thin_pp"]) >= abs(dec[a]["d_thick_pp"]) for a in ARMS)
     s += [p("; ".join(txt) + ". " + (
@@ -237,14 +237,20 @@ def story():
     for a in tax.index:
         rows.append([a, f"{tax.loc[a, 'spurious']:.1f}", f"{tax.loc[a, 'breaks']:.1f}", f"{100 * tax.loc[a, 'missed_thin_frac']:.1f}"])
     worst_sp = tax.spurious.idxmax(); worst_br = tax.breaks.idxmax()
+    s5f = sens[sens.thr == 0.5].set_index("arm")
+    t = tax
     s += [p("6. Failure analysis", H1), p(
-        f"We saved overlays for <b>all</b> 20 held-out images (figures/overlays; seed 0) and decomposed the errors (Table 4). "
-        f"Most of the &beta;<sub>0</sub> error comes from <b>spurious fragments</b>, small false-positive blobs along the FOV rim, at the optic disc "
-        f"and in pathological images, rather than from breaks in true vessels. {worst_sp} produces the most spurious fragments and {worst_br} the most breaks. "
-        f"Thin capillaries that are low-contrast or that end at crossings remain the dominant missed structure for all arms (Fig. 4). Where it fails: "
-        f"(i) fragmented capillary endings; (ii) the bright optic-disc rim and lesions, where the losses trade fragments for recall; "
-        f"(iii) the FOV border, where CLAHE amplifies edge artefacts. &beta;<sub>0</sub> error is global, so one image with many fragments "
-        f"can dominate a mean. We therefore report per-image values in results/tables.")]
+        f"We saved overlays for <b>all</b> 20 held-out images (figures/overlays; seed 0) and split the errors into categories (Table 4). "
+        f"For the baseline, &beta;<sub>0</sub> error comes from both spurious false-positive fragments ({t.loc['A1','spurious']:.1f}/img) and "
+        f"breaks in true vessels ({t.loc['A1','breaks']:.1f}/img). Most pieces are tiny: dropping components under 10 px lowers A1's "
+        f"&beta;<sub>0</sub> error from {s5f.loc['A1','b0_err']:.1f} to {s5f.loc['A1','b0_err_min10']:.1f} (Table 3). The losses fix different errors. "
+        f"soft-clDice (A2) mainly removes spurious fragments ({t.loc['A1','spurious']:.1f}&rarr;{t.loc['A2','spurious']:.1f}) and halves breaks "
+        f"({t.loc['A2','breaks']:.1f}). The Skeleton Recall arms cut breaks the most (A3 {t.loc['A3','breaks']:.1f}, A4 {t.loc['A4','breaks']:.1f}) "
+        f"but keep about {t.loc['A3','spurious']:.0f} spurious blobs per image and widen thin vessels (blue rims in Fig. 4), which is where their precision "
+        f"loss comes from. <b>Where it fails:</b> (i) faint capillaries and short branch ends remain missed in every arm "
+        f"({100*t.loc['A4','missed_thin_frac']:.0f}&ndash;{100*t.loc['A1','missed_thin_frac']:.0f}% of thin skeleton pixels); (ii) false blobs and thickened "
+        f"vessels near the optic disc for A3/A4; (iii) &beta;<sub>0</sub> error is a global count, so it cannot tell a fixed break from a newly "
+        f"added blob. Per-image values are given in results/tables.")]
     s += [KeepTogether([p("Table 4. Error taxonomy (seed 0, mean per held-out image).", CAP),
                         table(rows, [0.4 * inch, 0.9 * inch, 0.7 * inch, 0.9 * inch])]), Spacer(1, 4),
           fig(os.path.join(FIG, "fig5_failure_crop.png"), COLW,
@@ -280,8 +286,8 @@ def story():
 
     # ---------- 9 contribution + AI
     s += [p("9. Contribution statement and AI declaration", H1), p(
-        "<b>Soumya Smita Sahoo (1024240041):</b> proposal, data pipeline, losses (A2&ndash;A4), training grid, report. "
-        "<b>Himasri Chadalavada (1024240038):</b> proposal, metrics and sanity controls, failure analysis, figures, slides. "
+        "<b>Soumya Smita Sahoo (1024240041) and Himasri Chadalavada (1024240038)</b> contributed equally to the proposal, "
+        "implementation, experiments, analysis and writing. "
         "Both members reviewed all code and results and can explain them. "
         "<b>AI declaration:</b> we used Anthropic's Claude (Claude Code) to help write the code, the README and drafts of this report and "
         "the slides. The research question, hypotheses, criteria and protocol are from our own 18-Oct proposal. All experiments were run "

@@ -91,7 +91,7 @@ for a in main.index:
     r = main.loc[a]; rows.append([a, pc(r.dice), pc(r.cldice), f"{r.b0_err:.1f}", pc(r.thin_recall), pc(r.thick_recall)])
 add_table(s, rows, 0.6, 1.5, 12.0)
 tf = s.shapes.add_textbox(Inches(0.6), Inches(4.6), Inches(12), Inches(2.5)).text_frame; tf.word_wrap = True
-lines = [f"{a}: β0 error {dec[a]['b0_reduction_pct']:+.1f}%, Dice {dec[a]['d_dice_pp']:+.2f} pp, thin {dec[a]['d_thin_pp']:+.2f} pp vs A1"
+lines = [f"{a}: β0 error {-dec[a]['b0_reduction_pct']:+.1f}%, Dice {dec[a]['d_dice_pp']:+.2f} pp, thin {dec[a]['d_thin_pp']:+.2f} pp vs A1"
          for a in [x for x in ["A2", "A3", "A3o", "A4"] if x in dec]]
 for i, l in enumerate(lines):
     par = tf.paragraphs[0] if i == 0 else tf.add_paragraph(); par.text = "• " + l
@@ -107,8 +107,9 @@ slide("Ablation: thin weighting on vs off (A4 − A3)",
 # 8 failure cases
 slide("Failure cases", [f"Spurious fragments / img: " + ", ".join(f"{a} {tax.loc[a, 'spurious']:.0f}" for a in tax.index),
                         f"Breaks / img: " + ", ".join(f"{a} {tax.loc[a, 'breaks']:.0f}" for a in tax.index),
-                        "Most β0 error = small false blobs, not breaks",
-                        "Fails at capillary ends, optic disc, FOV rim"],
+                        "Most pieces are tiny (<10 px)",
+                        "clDice removes blobs; Skel. Recall fixes breaks",
+                        "Missed: faint capillaries, branch ends"],
       img=os.path.join(FIG, "fig5_failure_crop.png"), img_w=6.3, size=24)
 # 9 extension + criteria
 slide("Our extension and pre-declared criteria",

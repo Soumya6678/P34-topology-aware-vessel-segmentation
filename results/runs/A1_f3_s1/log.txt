@@ -3,3 +3,7 @@ CONFIG {"data_root": "data/DRIVE", "n_folds": 4, "n_val": 3, "split_seed": 2026,
 SPLIT train=[21, 23, 24, 25, 26, 28, 29, 30, 33, 35, 39, 40] val=[31, 32, 36] test=[22, 27, 34, 37, 38]
 NORM mean=107.524 std=31.053 | CALIBRE thin<= 2.000px thick> 4.000px (train imgs only)
 it   250 loss 0.7333 valDice 0.7734 t=161s
+it   500 loss 0.4533 valDice 0.7901 t=332s
+it   750 loss 0.4005 valDice 0.8055 t=494s
+it  1000 loss 0.3848 valDice 0.8088 t=652s
+it  1250 loss 0.3731 valDice 0.8078 t=827s

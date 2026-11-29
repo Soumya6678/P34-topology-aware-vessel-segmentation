@@ -102,8 +102,10 @@ def main():
                     body.append(table_tex(items[i + 1], caption(fl, "Table"))); i += 2; continue
                 if st == "t":
                     title = tex(txt)
-                elif st == "a":
-                    authors = tex(txt)
+                elif st == "a":  # one item per line so the long repo URL never overflows the page
+                    authors = (r"Soumya Smita Sahoo (1024240041) \qquad Himasri Chadalavada (1024240038) \\[2pt]" + "\n"
+                               r"{\normalsize UCS532 Computer Vision --- Open Challenge P34} \\" + "\n"
+                               r"{\small Code: \url{" + R.REPO + "}}")
                 elif st == "h1":
                     if in_abs:
                         body.append("\\end{abstract}\n"); in_abs = False

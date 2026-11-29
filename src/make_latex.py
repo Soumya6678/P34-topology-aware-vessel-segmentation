@@ -63,7 +63,8 @@ def caption(par, kind):
 
 
 def table_tex(tb, cap):
-    rows = [[tex(c.text) if isinstance(c, Paragraph) else tex(str(c)) for c in r] for r in tb._cellvalues]
+    # a <br/> inside a cell must NOT become "\\" (that would end the table row and shift all columns)
+    rows = [[tex(c.text.replace("<br/>", " ")) if isinstance(c, Paragraph) else tex(str(c)) for c in r] for r in tb._cellvalues]
     n = len(rows[0])
     body = [" & ".join(rows[0]) + r" \\ \midrule"] + [" & ".join(r) + r" \\" for r in rows[1:]]
     return ("\\begin{table}[t]\n\\centering\\footnotesize\n\\caption{" + cap + "}\n\\resizebox{\\columnwidth}{!}{%\n"

@@ -6,3 +6,6 @@ it   250 loss 1.0979 valDice 0.7006 t=156s
 it   500 loss 0.7613 valDice 0.7659 t=315s
 it   750 loss 0.7224 valDice 0.7696 t=473s
 it  1000 loss 0.6875 valDice 0.7644 t=637s
+it  1250 loss 0.6834 valDice 0.7671 t=789s
+it  1500 loss 0.6657 valDice 0.7623 t=939s
+BEST valDice 0.7696 | train_time 939s | TEST dice 0.7771 cldice 0.8329 b0_err 61.0 thin_rec 0.6684 thick_rec 0.9923

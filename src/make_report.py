@@ -203,26 +203,26 @@ def story():
     s += [fig(os.path.join(FIG, "fig3_arms_fold_seed.png"), COLW,
               f"Figure 3. Per-fold/seed means (dots) and overall mean (bar) for &beta;<sub>0</sub> error, Dice and thin recall."),
           fig(os.path.join(FIG, "fig4_recall_by_calibre.png"), COLW * 0.9,
-              "Figure 3b. Centreline recall stratified by vessel calibre (thin / medium / thick, fold-specific cutoffs).")]
+              "Figure 4. Centreline recall stratified by vessel calibre (thin / medium / thick, fold-specific cutoffs).")]
 
     pf = pd.read_csv(os.path.join(T, "per_fold.csv"))
     rows = [["Arm", "Fold", "Dice %", "&beta;<sub>0</sub> err", "thin %", "thick %"]]
     for _, r in pf.iterrows():
         rows.append([r.arm, int(r.fold), pc(r.dice), f"{r.b0_err:.1f}", pc(r.thin_recall), pc(r.thick_recall)])
-    s += [KeepTogether([p("Table 5. Per-fold results (mean over the 5 held-out images of each fold). The direction of every topology effect "
+    s += [KeepTogether([p("Table 3. Per-fold results (mean over the 5 held-out images of each fold). The direction of every topology effect "
                           "vs. A1 is the same in all four folds (S4).", CAP),
                         table(rows, [0.5 * inch, 0.4 * inch, 0.55 * inch, 0.55 * inch, 0.55 * inch, 0.55 * inch])]), Spacer(1, 4)]
     rows = [["Arm", "Sensitivity %", "Precision %", "AUC %", "medium rec. %", "&beta;<sub>0</sub>(P) / &beta;<sub>0</sub>(G)"]]
     for a in main.index:
         r = main.loc[a]
         rows.append([a, pc(r.sensitivity), pc(r.precision), pc(r.auc), pc(r.medium_recall), f"{r.b0_pred:.1f} / {r.b0_gt:.1f}"])
-    s += [KeepTogether([p("Table 6. Secondary metrics (held-out, threshold 0.5). AUC uses probability maps.", CAP),
+    s += [KeepTogether([p("Table 4. Secondary metrics (held-out, threshold 0.5). AUC uses probability maps.", CAP),
                         table(rows, [0.45 * inch, 0.6 * inch, 0.55 * inch, 0.45 * inch, 0.6 * inch, 0.65 * inch])]), Spacer(1, 4)]
     a2, a3 = dec.get("A2", {}), dec.get("A3", {})
     s += [p("4.4 Answering the research question", H2), p(
         f"<b>Which loss keeps maps connected?</b> soft-clDice gives the cleanest trade-off: &beta;<sub>0</sub> error {-a2.get('b0_reduction_pct', 0):+.1f}% "
         f"with Dice {a2.get('d_dice_pp', 0):+.2f} pp, consistent in all folds. <b>Which recovers thin vessels?</b> Skeleton Recall "
-        f"(thin recall {a3.get('d_thin_pp', 0):+.2f} pp), but it buys recall with false positives. Sensitivity rises while precision falls (Table 6), so "
+        f"(thin recall {a3.get('d_thin_pp', 0):+.2f} pp), but it buys recall with false positives. Sensitivity rises while precision falls (Table 4), so "
         f"Dice drops by more than the 1 pp guardrail. <b>Why the baseline matters.</b> A plain Dice+BCE U-Net with the same architecture, budget and "
         f"checkpoint rule isolates the loss as the only difference. Without it, a gain could come from the recipe (gap G3 in our proposal). "
         f"<b>Pixel metrics hide topology.</b> The arms differ by at most a few Dice points but by more than 2&times; in &beta;<sub>0</sub> error, "
@@ -251,9 +251,9 @@ def story():
            "The weighting therefore does <i>not</i> improve thin recall in our setting, which is a negative result for our extension")
         + (", but it costs connectivity, because the extra thin pixels arrive as more fragments." if ab.get("d_b0_err", 0) > 0 else
            ", and it does not add fragments.") +
-        " Table 3 adds a predeclared sensitivity check. Removing components under 10 px shows how much of the &beta;<sub>0</sub> error is tiny "
+        " Table 5 adds a predeclared sensitivity check. Removing components under 10 px shows how much of the &beta;<sub>0</sub> error is tiny "
         "debris, and thresholds 0.3/0.7 show that the ranking is not an artefact of the 0.5 threshold.")]
-    s += [KeepTogether([p("Table 3. Sensitivity: &beta;<sub>0</sub> error with/without &ge;10-px component filter, and Dice/&beta;<sub>0</sub> error at thresholds 0.3 and 0.7.", CAP),
+    s += [KeepTogether([p("Table 5. Sensitivity: &beta;<sub>0</sub> error with/without &ge;10-px component filter, and Dice/&beta;<sub>0</sub> error at thresholds 0.3 and 0.7.", CAP),
                         table(rows, [0.3 * inch, 0.55 * inch, 0.6 * inch, 0.45 * inch, 0.45 * inch, 0.45 * inch, 0.45 * inch])]), Spacer(1, 4)]
 
     tb = dec.get("tube_A3o_minus_A3")
@@ -272,23 +272,23 @@ def story():
     s5f = sens[sens.thr == 0.5].set_index("arm")
     t = tax
     s += [p("6. Failure analysis", H1), p(
-        f"We saved overlays for <b>all</b> 20 held-out images (figures/overlays; seed 0) and split the errors into categories (Table 4). "
+        f"We saved overlays for <b>all</b> 20 held-out images (figures/overlays; seed 0) and split the errors into categories (Table 6). "
         f"For the baseline, &beta;<sub>0</sub> error comes from both spurious false-positive fragments ({t.loc['A1','spurious']:.1f}/img) and "
         f"breaks in true vessels ({t.loc['A1','breaks']:.1f}/img). Most pieces are tiny: dropping components under 10 px lowers A1's "
-        f"&beta;<sub>0</sub> error from {s5f.loc['A1','b0_err']:.1f} to {s5f.loc['A1','b0_err_min10']:.1f} (Table 3). The losses fix different errors. "
+        f"&beta;<sub>0</sub> error from {s5f.loc['A1','b0_err']:.1f} to {s5f.loc['A1','b0_err_min10']:.1f} (Table 5). The losses fix different errors. "
         f"soft-clDice (A2) mainly removes spurious fragments ({t.loc['A1','spurious']:.1f}&rarr;{t.loc['A2','spurious']:.1f}) and halves breaks "
         f"({t.loc['A2','breaks']:.1f}). The Skeleton Recall arms cut breaks the most (A3 {t.loc['A3','breaks']:.1f}, A4 {t.loc['A4','breaks']:.1f}) "
-        f"but keep about {t.loc['A3','spurious']:.0f} spurious blobs per image and widen thin vessels (blue rims in Fig. 4), which is where their precision "
+        f"but keep about {t.loc['A3','spurious']:.0f} spurious blobs per image and widen thin vessels (blue rims in Fig. 5), which is where their precision "
         f"loss comes from. <b>Where it fails:</b> (i) faint capillaries and short branch ends remain missed in every arm "
         f"({100*t.loc['A4','missed_thin_frac']:.0f}&ndash;{100*t.loc['A1','missed_thin_frac']:.0f}% of thin skeleton pixels); (ii) false blobs and thickened "
         f"vessels near the optic disc for A3/A4; (iii) &beta;<sub>0</sub> error is a global count, so it cannot tell a fixed break from a newly "
         f"added blob. Per-image values are given in results/tables.")]
-    s += [KeepTogether([p("Table 4. Error taxonomy (seed 0, mean per held-out image).", CAP),
+    s += [KeepTogether([p("Table 6. Error taxonomy (seed 0, mean per held-out image).", CAP),
                         table(rows, [0.4 * inch, 0.9 * inch, 0.7 * inch, 0.9 * inch])]), Spacer(1, 4),
           fig(os.path.join(FIG, "fig5_failure_crop.png"), COLW,
-              "Figure 4. Crop of the image with the worst baseline thin recall. White TP, red missed (FN), blue false positive."),
+              "Figure 5. Crop of the image with the worst baseline thin recall. White TP, red missed (FN), blue false positive."),
           fig(os.path.join(FIG, "overlays", "img25.png"), COLW,
-              "Figure 5. Full held-out image 25 (fold 2) for all arms with per-arm spurious/break counts. White TP, red missed, blue false positive. "
+              "Figure 6. Full held-out image 25 (fold 2) for all arms with per-arm spurious/break counts. White TP, red missed, blue false positive. "
               "Overlays for all 20 images are in figures/overlays.")]
 
     # ---------- 7 changes from proposal

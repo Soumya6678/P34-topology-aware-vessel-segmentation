@@ -1,0 +1,6 @@
+RUN A4_f2_s1 | seed=1 | torch=2.10.0+cpu | threads=4
+CONFIG {"data_root": "data/DRIVE", "n_folds": 4, "n_val": 3, "split_seed": 2026, "patch": 64, "batch": 16, "iters": 1500, "lr": 0.001, "eval_every": 250, "unet_base": 16, "unet_levels": 4, "threshold": 0.5, "sens_thresholds": [0.3, 0.5, 0.7], "cldice_alpha": 0.5, "cldice_iters": 10, "skelrec_lambda": 1.0, "thin_beta": 2.0, "thin_q": 33, "thick_q": 67, "threads": 4}
+SPLIT train=[21, 22, 27, 28, 29, 30, 34, 35, 37, 38, 39, 40] val=[31, 32, 36] test=[23, 24, 25, 26, 33]
+NORM mean=109.062 std=31.394 | CALIBRE thin<= 2.000px thick> 4.000px (train imgs only)
+it   250 loss 1.1283 valDice 0.7071 t=141s
+it   500 loss 0.8269 valDice 0.7460 t=306s

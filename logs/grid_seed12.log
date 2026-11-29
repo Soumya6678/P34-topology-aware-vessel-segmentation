@@ -2,3 +2,29 @@
 [     0s] start A1 f0 s1
 [     0s] start A2 f0 s1
 [     0s] start A3 f0 s1
+[   965s] done  ('A1', 0, 1) rc=0
+[   965s] done  ('A3', 0, 1) rc=0
+[   970s] start A3o f0 s1
+[   970s] start A4 f0 s1
+[  1455s] done  ('A2', 0, 1) rc=0
+[  1460s] start A1 f1 s1
+[  1880s] done  ('A3o', 0, 1) rc=0
+[  1885s] start A2 f1 s1
+[  1895s] done  ('A4', 0, 1) rc=0
+[  1900s] start A3 f1 s1
+[  2441s] done  ('A1', 1, 1) rc=0
+[  2446s] start A3o f1 s1
+[  2876s] done  ('A3', 1, 1) rc=0
+[  2881s] start A4 f1 s1
+[  3361s] done  ('A3o', 1, 1) rc=0
+[  3366s] start A1 f2 s1
+[  3386s] done  ('A2', 1, 1) rc=0
+[  3391s] start A2 f2 s1
+[  3871s] done  ('A4', 1, 1) rc=0
+[  3876s] start A3 f2 s1
+[  4346s] done  ('A1', 2, 1) rc=0
+[  4351s] start A3o f2 s1
+[  4841s] done  ('A3', 2, 1) rc=0
+[  4846s] start A4 f2 s1
+[  4961s] done  ('A2', 2, 1) rc=0
+[  4966s] start A1 f3 s1

@@ -75,6 +75,9 @@ src/train.py           one (arm, fold, seed) run
 src/run_grid.py        parallel grid runner
 src/aggregate.py       tables + figures
 src/failure.py         failure taxonomy + overlays
+src/make_report.py     report PDF;  src/make_latex.py  same report in the official CVPR LaTeX kit (report/latex, Overleaf zip)
+src/make_slides.py     10-slide PPTX;  src/verify_official.py  official clDice / Skeleton-Recall code vs ours
+finalize.py            tables -> report/slides/LaTeX -> submission ZIP -> git commit
 results/               per-run logs/metrics, tables, sanity log (committed)
 figures/               all figures used in the report/slides
 ```
@@ -85,6 +88,7 @@ figures/               all figures used in the report/slides
 * Skeleton Recall loss: formulation from Kirchhoff et al., ECCV 2024, https://github.com/MIC-DKFZ/Skeleton-Recall (re-implemented for 2D, 3×3 tubed skeleton).
 * Skeletonisation: scikit-image `skeletonize`; connected components / distance transform: SciPy.
 * DRIVE dataset: Staal et al., IEEE TMI 2004.
+* CVPR LaTeX style files (`report/latex/cvpr.sty`, `preamble.tex`, `ieeenat_fullname.bst`): official author kit https://github.com/cvpr-org/author-kit.
 
 ## AI-use declaration
 We used Anthropic's Claude (Claude Code, model Opus 5.5) to help write the code in this repository, the README, and

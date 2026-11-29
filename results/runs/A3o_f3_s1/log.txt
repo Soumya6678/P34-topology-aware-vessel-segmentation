@@ -5,3 +5,7 @@ NORM mean=107.524 std=31.053 | CALIBRE thin<= 2.000px thick> 4.000px (train imgs
 it   250 loss 0.9889 valDice 0.7734 t=146s
 it   500 loss 0.6260 valDice 0.7873 t=285s
 it   750 loss 0.5643 valDice 0.7961 t=453s
+it  1000 loss 0.5482 valDice 0.7956 t=616s
+it  1250 loss 0.5351 valDice 0.7954 t=758s
+it  1500 loss 0.5235 valDice 0.7986 t=880s
+BEST valDice 0.7986 | train_time 880s | TEST dice 0.7702 cldice 0.8113 b0_err 75.4 thin_rec 0.5981 thick_rec 0.9083

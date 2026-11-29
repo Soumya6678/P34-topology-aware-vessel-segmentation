@@ -62,17 +62,38 @@ def readme_results():
     print("README results updated")
 
 
+def sha(p):
+    import hashlib
+    return hashlib.sha256(open(p, "rb").read()).hexdigest()
+
+
+def choose_report():
+    """Keep ONE report: report/P34_report.pdf = official CVPR (Overleaf) PDF if it matches the current LaTeX numbers,
+    otherwise the auto-generated draft (and say so). The draft itself lives in report/draft/ (not committed)."""
+    rep = os.path.join(ROOT, "report"); final = os.path.join(rep, "P34_report.pdf")
+    new = os.path.join(rep, "P34_report_cvpr.pdf"); tex = os.path.join(rep, "latex", "main.tex")
+    ok = os.path.join(rep, "latex", "OVERLEAF_PDF_MATCHES.txt")
+    if os.path.exists(new) and os.path.getmtime(new) > os.path.getmtime(tex):
+        shutil.move(new, final); open(ok, "w").write(sha(tex))
+        print("report/P34_report.pdf = official CVPR PDF from Overleaf (just added)")
+    elif os.path.exists(ok) and open(ok).read() == sha(tex) and os.path.exists(final):
+        print("report/P34_report.pdf = official CVPR PDF from Overleaf (numbers unchanged)")
+    else:
+        if os.path.exists(new):
+            os.remove(new)
+        shutil.copy(os.path.join(rep, "draft", "P34_report_draft.pdf"), final)
+        if os.path.exists(ok):
+            os.remove(ok)
+        print("NOTE: numbers changed since the last Overleaf compile -> report/P34_report.pdf is the auto-generated draft.\n"
+              "      For the CVPR version: upload report/P34_report_latex_overleaf.zip to Overleaf, download the PDF as\n"
+              "      report/P34_report_cvpr.pdf, and run  python finalize.py  again.")
+
+
 def package():
     out = os.path.join(ROOT, "submission"); os.makedirs(out, exist_ok=True)
     zp = os.path.join(out, ZIPNAME)
     with zipfile.ZipFile(zp, "w", zipfile.ZIP_DEFLATED) as z:
-        cvpr = os.path.join(ROOT, "report", "P34_report_cvpr.pdf"); tex = os.path.join(ROOT, "report", "latex", "main.tex")
-        if os.path.exists(cvpr) and os.path.getmtime(cvpr) > os.path.getmtime(tex):
-            z.write(cvpr, "P34_report.pdf"); print("using Overleaf CVPR PDF: report/P34_report_cvpr.pdf")
-        else:
-            if os.path.exists(cvpr):
-                print("NOTE: report/P34_report_cvpr.pdf is OLDER than latex/main.tex (numbers changed) -> recompile on Overleaf; using P34_report.pdf for now")
-            z.write(os.path.join(ROOT, "report", "P34_report.pdf"), "P34_report.pdf")
+        z.write(os.path.join(ROOT, "report", "P34_report.pdf"), "P34_report.pdf")
         z.write(os.path.join(ROOT, "report", "P34_slides.pptx"), "P34_slides.pptx")
         z.writestr("GITHUB_LINK.txt", REPO + "\n")
         used = json.load(open(os.path.join(ROOT, "results", "tables", "used_seeds.json")))["seeds_used"]
@@ -99,8 +120,8 @@ if __name__ == "__main__":
     step("3/5 report PDF", [PY, "src/make_report.py"])
     step("3b/5 LaTeX (official CVPR kit) + Overleaf zip", [PY, "src/make_latex.py"])
     step("4/5 slides PPTX", [PY, "src/make_slides.py"])
-    print("\n===== 5/5 ZIP + git commit ====="); package()
-    subprocess.run(["git", "add", "README.md", "run_all.sh", "finalize.py", "TONIGHT.md", "requirements.txt", ".gitignore",
+    print("\n===== 5/5 ZIP + git commit ====="); choose_report(); package()
+    subprocess.run(["git", "add", "-A", "README.md", "run_all.sh", "finalize.py", "TONIGHT.md", "requirements.txt", ".gitignore",
                     "configs", "src", "results", "figures", "report", "logs"], cwd=ROOT)
     used = json.load(open(os.path.join(ROOT, "results", "tables", "used_seeds.json")))["seeds_used"]
     r = subprocess.run(["git", "commit", "-q", "-m", f"Results update: seeds {used}\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"], cwd=ROOT)

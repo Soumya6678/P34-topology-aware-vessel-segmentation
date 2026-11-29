@@ -1,6 +1,6 @@
 """Build the CVPR-style two-column report PDF from results/tables (numbers are never typed by hand).
 
-Usage: python src/make_report.py  -> report/P34_report.pdf
+Usage: python src/make_report.py  -> report/draft/P34_report_draft.pdf (fallback; the official report is the Overleaf CVPR PDF)
 """
 import json
 import os
@@ -346,7 +346,8 @@ def story():
 
 
 def build():
-    path = os.path.join(OUT, "P34_report.pdf")
+    os.makedirs(os.path.join(OUT, "draft"), exist_ok=True)
+    path = os.path.join(OUT, "draft", "P34_report_draft.pdf")
     doc = BaseDocTemplate(path, pagesize=letter, leftMargin=0.75 * inch, rightMargin=0.75 * inch, topMargin=0.8 * inch,
                           bottomMargin=0.8 * inch, title="P34 Topology-Aware Retinal Vessel Segmentation")
     W, H = letter; lm, gap = 0.75 * inch, 0.3 * inch

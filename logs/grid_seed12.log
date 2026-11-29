@@ -30,3 +30,7 @@
 [  4966s] start A1 f3 s1
 [  5326s] done  ('A3o', 2, 1) rc=0
 [  5331s] start A2 f3 s1
+[  5861s] done  ('A4', 2, 1) rc=0
+[  5866s] start A3 f3 s1
+[  5966s] done  ('A1', 3, 1) rc=0
+[  5971s] start A3o f3 s1

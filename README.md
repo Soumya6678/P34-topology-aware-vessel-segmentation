@@ -15,6 +15,7 @@ plus Dice and clDice. We compare a plain U-Net (Dice+BCE) against two published 
 | A1 | Dice + BCE | baseline (plain U-Net) |
 | A2 | 0.5(Dice+BCE) + 0.5 soft-clDice | SOTA 1 (Shit et al. 2021) |
 | A3 | Dice + BCE + Skeleton Recall | SOTA 2 (Kirchhoff et al. 2024) |
+| A3o | A3 with the official Skeleton-Recall tube (diamond r=2, clipped to mask) | added after the official-code check (`src/verify_official.py`) revealed our tube deviation |
 | A4 | Dice + BCE + thin-weighted Skeleton Recall (β=2) | **our extension**; A4 vs A3 is the ablation |
 
 ## Dataset (not included in this repo)

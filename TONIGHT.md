@@ -90,6 +90,6 @@ Go to the course form again and **replace** the ZIP with the new
 * **What does the ablation prove?** A4 vs A3 differ only in thin-vessel weighting → shows its effect alone.
 * **Did you run the paper code?** Yes — `src/verify_official.py` runs the official clDice and Skeleton-Recall code; outputs match ours exactly. It also revealed our tube was different → we added arm A3o.
 * **Where does it fail?** Faint capillaries and branch ends are missed by all; Skeleton-Recall arms add false blobs and widen thin vessels near the optic disc (report Sec. 6, `figures/overlays/`).
-* **Main result?** soft-clDice (A2) passes all 4 pre-declared criteria: ~60 % fewer fragments, Dice unchanged, thin recall +5 pp. Skeleton Recall boosts thin recall most (+20 pp) but loses >1 pp Dice.
-* **Why 1 seed / CPU?** No GPU; proposal pre-declared the 12-run fallback. Stated as a limitation.
+* **Main result?** Read it from `results/tables/summary.txt` (it changes with seeds). With seeds [0,1]: soft-clDice (A2) passes all 4 criteria (~56 % fewer fragments, Dice unchanged, thin recall +8 pp); Skeleton Recall with the official tube (A3o) also passes, just (-20.6 % fragments); our unclipped A3 and A4 gain the most thin recall (+20-25 pp) but lose >1 pp Dice.
+* **Why fewer than 3 seeds / CPU?** No GPU; proposal pre-declared the 12-run fallback. Stated as a limitation.
 * **AI use?** Declared: Claude helped write code and drafts; we ran and checked everything.

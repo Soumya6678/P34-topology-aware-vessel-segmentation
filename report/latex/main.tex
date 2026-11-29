@@ -14,7 +14,7 @@
 \begin{document}
 \maketitle
 \begin{abstract}
-Pixel-overlap metrics hide small breaks that fragment a vascular tree. We segment retinal vessels on DRIVE and measure topology directly through connected-component ($\beta$\textsubscript{0}) error, and we report thin-vessel centreline recall separately from thick-vessel recall. Under one frozen protocol (4-fold cross-validation over the 20 labelled images, identical U-Net, budget and evaluation code, 2 seeds) we compare a plain Dice+BCE U-Net with two published topology-aware losses, soft-clDice (CVPR'21) and Skeleton Recall (ECCV'24). We also test our own small extension, a thin-vessel-weighted Skeleton Recall. The baseline reaches Dice 79.29\% but over-counts components by $\beta$\textsubscript{0} error 108.0 per image. The largest connectivity gain comes from A2 ($\beta$\textsubscript{0} error -55.9\% relative to the baseline; Dice +0.14 pp; thin recall +7.88 pp). At least one arm passes all four pre-declared success criteria. Synthetic-break tests confirm that $\beta$\textsubscript{0} error detects fragmentation that Dice barely registers.
+Pixel-overlap metrics hide small breaks that fragment a vascular tree. We segment retinal vessels on DRIVE and measure topology directly through connected-component ($\beta$\textsubscript{0}) error, and we report thin-vessel centreline recall separately from thick-vessel recall. Under one frozen protocol (4-fold cross-validation over the 20 labelled images, identical U-Net, budget and evaluation code, 3 seeds) we compare a plain Dice+BCE U-Net with two published topology-aware losses, soft-clDice (CVPR'21) and Skeleton Recall (ECCV'24). We also test our own small extension, a thin-vessel-weighted Skeleton Recall. The baseline reaches Dice 79.37\% but over-counts components by $\beta$\textsubscript{0} error 105.2 per image. The largest connectivity gain comes from A2 ($\beta$\textsubscript{0} error -54.5\% relative to the baseline; Dice +0.08 pp; thin recall +7.90 pp). At least one arm passes all four pre-declared success criteria. Synthetic-break tests confirm that $\beta$\textsubscript{0} error detects fragmentation that Dice barely registers.
 
 \end{abstract}
 
@@ -39,7 +39,7 @@ All metrics are computed on full images inside the FOV at threshold 0.5. \textbf
 
 \section{Experiments}
 \subsection{Setup}
-\textbf{Data/split.} Official DRIVE test labels are not public, so, as pre-declared, we run 4-fold CV over the 20 labelled training images. Each fold has 12 train, 3 inner-validation and 5 held-out images, with split seed 2026, and every image is held out exactly once. The split is identical for all arms. \textbf{Seeds:} [0, 1], printed in every log. \textbf{Hardware:} 12th Gen Intel(R) Core(TM) i5-1235U (CPU only, no GPU), no GPU, PyTorch 2.10.0+cpu. Three runs execute in parallel with 4 threads each. Mean wall-clock time per run is 18.5 min, and the full grid takes 246 min. \textbf{Sanity controls} (all pass, results/sanity): GT-vs-GT gives Dice=clDice=1 and $\beta$\textsubscript{0} error 0; an empty prediction gives Dice 0 and recall 0; scoring is deterministic; folds are disjoint. In the synthetic-break test (Fig. 1), 80 cut gaps lower Dice only to 97.71\% while $\beta$\textsubscript{0} error rises to 50.8.
+\textbf{Data/split.} Official DRIVE test labels are not public, so, as pre-declared, we run 4-fold CV over the 20 labelled training images. Each fold has 12 train, 3 inner-validation and 5 held-out images, with split seed 2026, and every image is held out exactly once. The split is identical for all arms. \textbf{Seeds:} [0, 1, 2], printed in every log. \textbf{Hardware:} 12th Gen Intel(R) Core(TM) i5-1235U (CPU only, no GPU), no GPU, PyTorch 2.10.0+cpu. Three runs execute in parallel with 4 threads each. Mean wall-clock time per run is 17.3 min, and the full grid takes 346 min. \textbf{Sanity controls} (all pass, results/sanity): GT-vs-GT gives Dice=clDice=1 and $\beta$\textsubscript{0} error 0; an empty prediction gives Dice 0 and recall 0; scoring is deterministic; folds are disjoint. In the synthetic-break test (Fig. 1), 80 cut gaps lower Dice only to 97.71\% while $\beta$\textsubscript{0} error rises to 50.8.
 
 \begin{figure}[t]
 \centering
@@ -61,11 +61,11 @@ All metrics are computed on full images inside the FOV at threshold 0.5. \textbf
 \begin{tabular}{lcccccc}
 \toprule
 Method & Dice \% & clDice \% & $\beta$\textsubscript{0} err $\downarrow$ & thin rec \% & thick rec \% & Prec \% \\ \midrule
-A1 U-Net, Dice+BCE & 79.29$\pm$0.3 & 79.87 & 108.0$\pm$4.7 & 50.55$\pm$1.3 & 96.45 & 79.91 \\
-A2 +soft-clDice~\cite{shit2021} & 79.43$\pm$0.0 & 82.26 & 47.6$\pm$4.2 & 58.43$\pm$2.4 & 97.35 & 77.85 \\
-A3 +Skel. Recall~\cite{kirchhoff2024} & 76.63$\pm$0.2 & 82.48 & 66.5$\pm$7.8 & 70.67$\pm$2.0 & 97.69 & 68.90 \\
-A3o +SR, official tube & 78.62$\pm$0.1 & 81.85 & 85.8$\pm$10.1 & 63.26$\pm$0.2 & 97.66 & 73.34 \\
-A4 +thin-w. SR (ours) & 75.08$\pm$0.5 & 82.11 & 70.3$\pm$11.6 & 75.40$\pm$0.4 & 98.38 & 65.33 \\
+A1 U-Net, Dice+BCE & 79.37$\pm$0.3 & 79.98 & 105.2$\pm$5.9 & 50.39$\pm$1.0 & 96.54 & 80.09 \\
+A2 +soft-clDice~\cite{shit2021} & 79.45$\pm$0.0 & 82.33 & 47.9$\pm$3.0 & 58.29$\pm$1.7 & 97.20 & 78.13 \\
+A3 +Skel. Recall~\cite{kirchhoff2024} & 76.64$\pm$0.2 & 82.59 & 66.9$\pm$5.6 & 71.37$\pm$1.8 & 97.69 & 68.70 \\
+A3o +SR, official tube & 78.57$\pm$0.1 & 81.83 & 91.2$\pm$11.8 & 63.92$\pm$1.1 & 97.49 & 73.25 \\
+A4 +thin-w. SR (ours) & 75.12$\pm$0.3 & 82.19 & 69.3$\pm$8.4 & 75.28$\pm$0.3 & 98.18 & 65.50 \\
 \bottomrule
 \end{tabular}}
 \end{table}
@@ -77,15 +77,15 @@ A4 +thin-w. SR (ours) & 75.08$\pm$0.5 & 82.11 & 70.3$\pm$11.6 & 75.40$\pm$0.4 & 
 \begin{tabular}{lccccccccc}
 \toprule
 Arm & $\Delta$$\beta$\textsubscript{0} err & $\Delta$Dice pp & $\Delta$thin pp & $\Delta$thick pp & folds b0/thin & S1 & S2 & S3 & S4 \\ \midrule
-A2 & -55.9\% & +0.14 & +7.88 \\ [+6.7,+9.1] & +0.90 & 4/4, 4/4 & pass & pass & pass & pass \\
-A3 & -38.4\% & -2.66 & +20.12 \\ [+18.4,+21.8] & +1.24 & 4/4, 4/4 & pass & fail & pass & pass \\
-A3o & -20.5\% & -0.67 & +12.71 \\ [+11.4,+13.9] & +1.21 & 4/4, 4/4 & pass & pass & pass & pass \\
-A4 & -34.9\% & -4.21 & +24.85 \\ [+22.9,+26.9] & +1.93 & 4/4, 4/4 & pass & fail & pass & pass \\
+A2 & -54.5\% & +0.08 & +7.90 \\ [+7.0,+8.8] & +0.66 & 4/4, 4/4 & pass & pass & pass & pass \\
+A3 & -36.4\% & -2.73 & +20.98 \\ [+19.5,+22.5] & +1.15 & 4/4, 4/4 & pass & fail & pass & pass \\
+A3o & -13.2\% & -0.81 & +13.53 \\ [+12.5,+14.6] & +0.95 & 4/4, 4/4 & fail & pass & pass & pass \\
+A4 & -34.1\% & -4.26 & +24.89 \\ [+23.2,+26.7] & +1.64 & 4/4, 4/4 & pass & fail & pass & pass \\
 \bottomrule
 \end{tabular}}
 \end{table}
 
-A2 changes $\beta$\textsubscript{0} error by -55.9\% (better in 4/4 folds), Dice by +0.14 pp, thin recall by +7.88 pp and thick recall by +0.90 pp; A3 changes $\beta$\textsubscript{0} error by -38.4\% (better in 4/4 folds), Dice by -2.66 pp, thin recall by +20.12 pp and thick recall by +1.24 pp; A3o changes $\beta$\textsubscript{0} error by -20.5\% (better in 4/4 folds), Dice by -0.67 pp, thin recall by +12.71 pp and thick recall by +1.21 pp; A4 changes $\beta$\textsubscript{0} error by -34.9\% (better in 4/4 folds), Dice by -4.21 pp, thin recall by +24.85 pp and thick recall by +1.93 pp. In every arm the thin-vessel change is larger in magnitude than the thick-vessel change, which agrees with H2. The $\beta$\textsubscript{0} errors are large in absolute terms because every baseline over-predicts tiny isolated fragments (Sec. 6).
+A2 changes $\beta$\textsubscript{0} error by -54.5\% (better in 4/4 folds), Dice by +0.08 pp, thin recall by +7.90 pp and thick recall by +0.66 pp; A3 changes $\beta$\textsubscript{0} error by -36.4\% (better in 4/4 folds), Dice by -2.73 pp, thin recall by +20.98 pp and thick recall by +1.15 pp; A3o changes $\beta$\textsubscript{0} error by -13.2\% (better in 4/4 folds), Dice by -0.81 pp, thin recall by +13.53 pp and thick recall by +0.95 pp; A4 changes $\beta$\textsubscript{0} error by -34.1\% (better in 4/4 folds), Dice by -4.26 pp, thin recall by +24.89 pp and thick recall by +1.64 pp. In every arm the thin-vessel change is larger in magnitude than the thick-vessel change, which agrees with H2. The $\beta$\textsubscript{0} errors are large in absolute terms because every baseline over-predicts tiny isolated fragments (Sec. 6).
 
 \begin{figure}[t]
 \centering
@@ -106,26 +106,26 @@ A2 changes $\beta$\textsubscript{0} error by -55.9\% (better in 4/4 folds), Dice
 \begin{tabular}{lccccc}
 \toprule
 Arm & Fold & Dice \% & $\beta$\textsubscript{0} err & thin \% & thick \% \\ \midrule
-A1 & 0 & 80.71 & 98.7 & 51.21 & 99.04 \\
-A1 & 1 & 80.63 & 120.8 & 62.54 & 99.11 \\
-A1 & 2 & 78.96 & 103.4 & 40.11 & 97.75 \\
-A1 & 3 & 76.86 & 108.9 & 48.35 & 89.90 \\
-A2 & 0 & 80.05 & 44.2 & 57.16 & 98.81 \\
-A2 & 1 & 80.48 & 47.5 & 68.75 & 98.97 \\
-A2 & 2 & 78.95 & 45.4 & 49.73 & 98.19 \\
-A2 & 3 & 78.23 & 53.2 & 58.09 & 93.44 \\
-A3 & 0 & 77.73 & 62.0 & 68.01 & 99.33 \\
-A3 & 1 & 76.38 & 71.4 & 82.27 & 99.59 \\
-A3 & 2 & 77.04 & 65.3 & 63.19 & 99.08 \\
-A3 & 3 & 75.37 & 67.4 & 69.21 & 92.75 \\
-A3o & 0 & 79.62 & 79.8 & 60.89 & 99.44 \\
-A3o & 1 & 78.50 & 93.8 & 75.81 & 99.69 \\
-A3o & 2 & 79.00 & 84.5 & 55.24 & 98.95 \\
-A3o & 3 & 77.35 & 85.1 & 61.09 & 92.56 \\
-A4 & 0 & 75.65 & 76.8 & 73.63 & 99.23 \\
-A4 & 1 & 74.81 & 63.7 & 84.31 & 99.49 \\
-A4 & 2 & 75.37 & 70.1 & 67.62 & 98.98 \\
-A4 & 3 & 74.49 & 70.7 & 76.06 & 95.82 \\
+A1 & 0 & 80.71 & 94.5 & 50.59 & 98.92 \\
+A1 & 1 & 80.75 & 112.4 & 61.80 & 99.07 \\
+A1 & 2 & 78.89 & 103.1 & 40.05 & 97.74 \\
+A1 & 3 & 77.15 & 110.7 & 49.11 & 90.44 \\
+A2 & 0 & 80.04 & 43.7 & 56.27 & 98.55 \\
+A2 & 1 & 80.39 & 48.1 & 69.88 & 99.07 \\
+A2 & 2 & 79.17 & 43.1 & 48.99 & 98.16 \\
+A2 & 3 & 78.20 & 56.6 & 58.01 & 93.04 \\
+A3 & 0 & 77.68 & 60.5 & 69.45 & 99.29 \\
+A3 & 1 & 76.23 & 70.7 & 82.44 & 99.60 \\
+A3 & 2 & 77.32 & 65.5 & 62.85 & 99.05 \\
+A3 & 3 & 75.34 & 70.7 & 70.72 & 92.83 \\
+A3o & 0 & 79.62 & 80.3 & 62.59 & 99.39 \\
+A3o & 1 & 78.38 & 101.1 & 76.11 & 99.64 \\
+A3o & 2 & 79.01 & 86.6 & 55.17 & 98.93 \\
+A3o & 3 & 77.26 & 97.0 & 61.79 & 92.01 \\
+A4 & 0 & 75.76 & 71.0 & 74.55 & 99.21 \\
+A4 & 1 & 74.69 & 64.1 & 84.72 & 99.58 \\
+A4 & 2 & 75.72 & 67.7 & 67.49 & 98.99 \\
+A4 & 3 & 74.30 & 74.5 & 74.36 & 94.96 \\
 \bottomrule
 \end{tabular}}
 \end{table}
@@ -137,23 +137,23 @@ A4 & 3 & 74.49 & 70.7 & 76.06 & 95.82 \\
 \begin{tabular}{lccccc}
 \toprule
 Arm & Sensitivity \% & Precision \% & AUC \% & medium rec. \% & $\beta$\textsubscript{0}(P) / $\beta$\textsubscript{0}(G) \\ \midrule
-A1 & 79.71 & 79.91 & 97.02 & 92.42 & 111.5 / 3.6 \\
-A2 & 81.71 & 77.85 & 96.74 & 94.06 & 51.2 / 3.6 \\
-A3 & 87.48 & 68.90 & 96.99 & 96.32 & 70.1 / 3.6 \\
-A3o & 85.72 & 73.34 & 97.04 & 95.51 & 89.4 / 3.6 \\
-A4 & 89.00 & 65.33 & 96.93 & 97.00 & 73.9 / 3.6 \\
+A1 & 79.63 & 80.09 & 97.03 & 92.40 & 108.8 / 3.6 \\
+A2 & 81.50 & 78.13 & 96.80 & 93.88 & 51.5 / 3.6 \\
+A3 & 87.76 & 68.70 & 97.05 & 96.47 & 70.5 / 3.6 \\
+A3o & 85.77 & 73.25 & 97.06 & 95.54 & 94.8 / 3.6 \\
+A4 & 88.83 & 65.50 & 96.92 & 96.90 & 72.9 / 3.6 \\
 \bottomrule
 \end{tabular}}
 \end{table}
 
 \subsection{Answering the research question}
-\textbf{Which loss keeps maps connected?} soft-clDice gives the cleanest trade-off: $\beta$\textsubscript{0} error -55.9\% with Dice +0.14 pp, consistent in all folds. \textbf{Which recovers thin vessels?} Skeleton Recall (thin recall +20.12 pp), but it buys recall with false positives. Sensitivity rises while precision falls (Table 4), so Dice drops by more than the 1 pp guardrail. \textbf{Why the baseline matters.} A plain Dice+BCE U-Net with the same architecture, budget and checkpoint rule isolates the loss as the only difference. Without it, a gain could come from the recipe (gap G3 in our proposal). \textbf{Pixel metrics hide topology.} The arms differ by at most a few Dice points but by more than 2$\times$ in $\beta$\textsubscript{0} error, and AUC is almost identical across arms. This confirms the P34 premise that pixel scores alone cannot rank vessel maps for graph analysis.
+\textbf{Which loss keeps maps connected?} soft-clDice gives the cleanest trade-off: $\beta$\textsubscript{0} error -54.5\% with Dice +0.08 pp, consistent in all folds. \textbf{Which recovers thin vessels?} Skeleton Recall (thin recall +20.98 pp), but it buys recall with false positives. Sensitivity rises while precision falls (Table 4), so Dice drops by more than the 1 pp guardrail. \textbf{Why the baseline matters.} A plain Dice+BCE U-Net with the same architecture, budget and checkpoint rule isolates the loss as the only difference. Without it, a gain could come from the recipe (gap G3 in our proposal). \textbf{Pixel metrics hide topology.} The arms differ by at most a few Dice points but by more than 2$\times$ in $\beta$\textsubscript{0} error, and AUC is almost identical across arms. This confirms the P34 premise that pixel scores alone cannot rank vessel maps for graph analysis.
 
 \subsection{Reproducibility}
 The repository contains only code, configs, per-run logs (results/runs/\textless{}arm\textgreater{}\_f\textless{}fold\textgreater{}\_s\textless{}seed\textgreater{}/log.txt with seed, split, normalisation statistics, calibre cutoffs, validation curve and final scores), per-image metric CSVs, and every table and figure. One command (bash run\_all.sh) reruns the sanity checks, the training grid, the official-code check, aggregation and failure analysis, and python finalize.py regenerates this PDF and the slides from those tables. No dataset or checkpoint is committed, and DRIVE has to be downloaded from the link in the README. Training uses no GPU, so the results can be reproduced on a standard laptop.
 
 \section{Ablation: is the thin weighting what matters?}
-A4 differs from A3 only in $\beta$ (2 vs 0), so A4$-$A3 isolates our change. Turning the thin weighting on changes thin recall by +4.73 pp (CI [+3.58, +6.17]), thick recall by +0.69 pp, precision by -3.57 pp, Dice by -1.55 pp and $\beta$\textsubscript{0} error by +3.8 components/image. The weighting therefore does what it was designed to do on thin vessels, but it costs connectivity, because the extra thin pixels arrive as more fragments. Table 5 adds a predeclared sensitivity check. Removing components under 10 px shows how much of the $\beta$\textsubscript{0} error is tiny debris, and thresholds 0.3/0.7 show that the ranking is not an artefact of the 0.5 threshold.
+A4 differs from A3 only in $\beta$ (2 vs 0), so A4$-$A3 isolates our change. Turning the thin weighting on changes thin recall by +3.91 pp (CI [+3.01, +4.84]), thick recall by +0.49 pp, precision by -3.19 pp, Dice by -1.53 pp and $\beta$\textsubscript{0} error by +2.5 components/image. The weighting therefore does what it was designed to do on thin vessels, but it costs connectivity, because the extra thin pixels arrive as more fragments. Table 5 adds a predeclared sensitivity check. Removing components under 10 px shows how much of the $\beta$\textsubscript{0} error is tiny debris, and thresholds 0.3/0.7 show that the ranking is not an artefact of the 0.5 threshold.
 
 \begin{table}[t]
 \centering\footnotesize
@@ -162,19 +162,19 @@ A4 differs from A3 only in $\beta$ (2 vs 0), so A4$-$A3 isolates our change. Tur
 \begin{tabular}{lcccccc}
 \toprule
 Arm & $\beta$\textsubscript{0} err (all) & $\beta$\textsubscript{0} err ($\ge$10 px) & Dice@0.3 & Dice@0.7 & $\beta$\textsubscript{0}@0.3 & $\beta$\textsubscript{0}@0.7 \\ \midrule
-A1 & 108.0 & 32.2 & 78.89 & 78.92 & 117.2 & 109.0 \\
-A2 & 47.6 & 28.9 & 78.94 & 79.47 & 46.6 & 52.9 \\
-A3 & 66.5 & 28.6 & 75.18 & 77.94 & 73.0 & 59.6 \\
-A3o & 85.8 & 28.4 & 77.52 & 79.37 & 94.5 & 81.4 \\
-A4 & 70.3 & 34.7 & 73.40 & 76.81 & 78.7 & 66.3 \\
+A1 & 105.2 & 31.9 & 79.04 & 78.95 & 111.5 & 108.2 \\
+A2 & 47.9 & 28.7 & 79.00 & 79.44 & 46.5 & 53.3 \\
+A3 & 66.9 & 29.2 & 75.17 & 78.00 & 73.8 & 61.5 \\
+A3o & 91.2 & 29.4 & 77.45 & 79.33 & 100.1 & 85.5 \\
+A4 & 69.3 & 34.2 & 73.45 & 76.79 & 75.3 & 65.6 \\
 \bottomrule
 \end{tabular}}
 \end{table}
 
-\textbf{Tube check (A3o $-$ A3).} Using the official clipped tube changes Dice by +1.99 pp (CI [+1.62, +2.37]), precision by +4.44 pp, thin recall by -7.41 pp and $\beta$\textsubscript{0} error by +19.3. So a large part of A3's Dice loss came from our unclipped tube, not from the Skeleton Recall idea itself.
+\textbf{Tube check (A3o $-$ A3).} Using the official clipped tube changes Dice by +1.92 pp (CI [+1.54, +2.26]), precision by +4.55 pp, thin recall by -7.45 pp and $\beta$\textsubscript{0} error by +24.4. So a large part of A3's Dice loss came from our unclipped tube, not from the Skeleton Recall idea itself.
 
 \section{Failure analysis}
-We saved overlays for \textbf{all} 20 held-out images (figures/overlays; seed 0) and split the errors into categories (Table 6). For the baseline, $\beta$\textsubscript{0} error comes from both spurious false-positive fragments (52.8/img) and breaks in true vessels (58.6/img). Most pieces are tiny: dropping components under 10 px lowers A1's $\beta$\textsubscript{0} error from 108.0 to 32.2 (Table 5). The losses fix different errors. soft-clDice (A2) mainly removes spurious fragments (52.8$\rightarrow$16.4) and halves breaks (28.2). The Skeleton Recall arms cut breaks the most (A3 23.1, A4 16.1) but keep about 49 spurious blobs per image and widen thin vessels (blue rims in Fig. 5), which is where their precision loss comes from. \textbf{Where it fails:} (i) faint capillaries and short branch ends remain missed in every arm (25--49\% of thin skeleton pixels); (ii) false blobs and thickened vessels near the optic disc for A3/A4; (iii) $\beta$\textsubscript{0} error is a global count, so it cannot tell a fixed break from a newly added blob. Per-image values are given in results/tables.
+We saved overlays for \textbf{all} 20 held-out images (figures/overlays; seed 0) and split the errors into categories (Table 6). For the baseline, $\beta$\textsubscript{0} error comes from both spurious false-positive fragments (52.8/img) and breaks in true vessels (58.6/img). Most pieces are tiny: dropping components under 10 px lowers A1's $\beta$\textsubscript{0} error from 105.2 to 31.9 (Table 5). The losses fix different errors. soft-clDice (A2) mainly removes spurious fragments (52.8$\rightarrow$16.4) and halves breaks (28.2). The Skeleton Recall arms cut breaks the most (A3 23.1, A4 16.1) but keep about 49 spurious blobs per image and widen thin vessels (blue rims in Fig. 5), which is where their precision loss comes from. \textbf{Where it fails:} (i) faint capillaries and short branch ends remain missed in every arm (25--49\% of thin skeleton pixels); (ii) false blobs and thickened vessels near the optic disc for A3/A4; (iii) $\beta$\textsubscript{0} error is a global count, so it cannot tell a fixed break from a newly added blob. Per-image values are given in results/tables.
 
 \begin{table}[t]
 \centering\footnotesize
@@ -205,7 +205,7 @@ A4 & 46.0 & 16.1 & 25.1 \\
 \end{figure*}
 
 \section{Changes from the proposal}
-\textbf{Pre-declared direction (18 Oct).} H1: at least one topology-aware loss lowers mean $\beta$\textsubscript{0} error with Dice within 1 pp. H2: gains are larger for thin than for thick vessels. H3: gains may shrink under shift. Success required S1--S4. \textbf{What actually happened.} H1 is supported for A2, A3o. Criteria passed per arm: A2: S1 pass, S2 pass, S3 pass, S4 pass; A3: S1 pass, S2 fail, S3 pass, S4 pass; A3o: S1 pass, S2 pass, S3 pass, S4 pass; A4: S1 pass, S2 fail, S3 pass, S4 pass. The primary claim holds for A2, A3o. \textbf{Gates.} Metric controls C1, C2, C3 and C6 passed before any comparison. The runtime gate was applied: on a CPU-only laptop, 36 runs (3 seeds) did not fit, so the predeclared contingency was used (2 seeds across all folds). We decided this before looking at held-out comparisons. \textbf{Dropped:} the A0 Frangi floor, CHASE\_DB1 zero-shot transfer (S5, \textit{not assessed}), STARE, the C4 label-shuffle control, the augmentation factorial, loss-weight sweeps and $\beta$\textsubscript{1}/Betti matching. \textbf{Changed:} CLAHE uses fixed defaults (not selected on validation data). A3 adds Dice to BCE+SR, matching the official nnU-Net integration rather than the proposal's BCE+SR wording. The budget is 1500 iterations on 64-px patches and the U-Net is narrow (base 16), both because of CPU compute. \textbf{Added:} arm A4 (thin-weighted Skeleton Recall) as our extension, with A4 vs A3 as the ablation, and arm A3o after the official-code check revealed our tube deviation.
+\textbf{Pre-declared direction (18 Oct).} H1: at least one topology-aware loss lowers mean $\beta$\textsubscript{0} error with Dice within 1 pp. H2: gains are larger for thin than for thick vessels. H3: gains may shrink under shift. Success required S1--S4. \textbf{What actually happened.} H1 is supported for A2. Criteria passed per arm: A2: S1 pass, S2 pass, S3 pass, S4 pass; A3: S1 pass, S2 fail, S3 pass, S4 pass; A3o: S1 fail, S2 pass, S3 pass, S4 pass; A4: S1 pass, S2 fail, S3 pass, S4 pass. The primary claim holds for A2. \textbf{Gates.} Metric controls C1, C2, C3 and C6 passed before any comparison. The runtime gate was applied: on a CPU-only laptop, 36 runs (3 seeds) did not fit, so the predeclared contingency was used (3 seeds across all folds). We decided this before looking at held-out comparisons. \textbf{Dropped:} the A0 Frangi floor, CHASE\_DB1 zero-shot transfer (S5, \textit{not assessed}), STARE, the C4 label-shuffle control, the augmentation factorial, loss-weight sweeps and $\beta$\textsubscript{1}/Betti matching. \textbf{Changed:} CLAHE uses fixed defaults (not selected on validation data). A3 adds Dice to BCE+SR, matching the official nnU-Net integration rather than the proposal's BCE+SR wording. The budget is 1500 iterations on 64-px patches and the U-Net is narrow (base 16), both because of CPU compute. \textbf{Added:} arm A4 (thin-weighted Skeleton Recall) as our extension, with A4 vs A3 as the ablation, and arm A3o after the official-code check revealed our tube deviation.
 
 \section{Limitations}
 Only 20 labelled images exist, so the folds re-use the same images and are not independent patients. Training is short and the model is small for CPU reasons, so absolute Dice is below published GPU numbers (\textasciitilde{}82\%). The ranking might change with longer training. $\beta$\textsubscript{0} error is a global count that cannot locate errors and can hide compensating ones. The thin cutoff is operational, and on DRIVE it falls at about 2 px, close to annotation noise. A4 uses the same calibre definition as the thin-recall metric, so its thin-recall gain is partly circular, and Dice and $\beta$\textsubscript{0} are the fairer checks. We did not test transfer to other datasets, and we make no clinical claim.

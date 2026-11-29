@@ -4,3 +4,8 @@ SPLIT train=[22, 23, 24, 25, 26, 27, 28, 30, 33, 34, 37, 38] val=[31, 32, 36] te
 NORM mean=112.428 std=33.017 | CALIBRE thin<= 2.000px thick> 4.000px (train imgs only)
 it   250 loss 0.7473 valDice 0.7720 t=120s
 it   500 loss 0.4710 valDice 0.7935 t=258s
+it   750 loss 0.4151 valDice 0.8051 t=413s
+it  1000 loss 0.3997 valDice 0.8095 t=544s
+it  1250 loss 0.3877 valDice 0.8104 t=675s
+it  1500 loss 0.3835 valDice 0.8115 t=821s
+BEST valDice 0.8115 | train_time 822s | TEST dice 0.8100 cldice 0.8362 b0_err 95.6 thin_rec 0.6032 thick_rec 0.9899

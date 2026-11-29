@@ -2,8 +2,8 @@
   "cpu": "12th Gen Intel(R) Core(TM) i5-1235U (CPU only, no GPU)",
   "torch": "2.10.0+cpu",
   "python": "3.12.4",
-  "n_runs": 40,
-  "mean_run_min": 18.47083333333333,
-  "grid_min": 246.27777777777774,
+  "n_runs": 60,
+  "mean_run_min": 17.290277777777778,
+  "grid_min": 345.8055555555556,
   "note": "3 runs in parallel, 4 threads each; grid_min = sum of run times / 3"
 }

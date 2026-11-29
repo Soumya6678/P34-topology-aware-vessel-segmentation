@@ -3,3 +3,9 @@ CONFIG {"data_root": "data/DRIVE", "n_folds": 4, "n_val": 3, "split_seed": 2026,
 SPLIT train=[22, 23, 24, 25, 26, 27, 28, 30, 33, 34, 37, 38] val=[31, 32, 36] test=[21, 29, 35, 39, 40]
 NORM mean=112.428 std=33.017 | CALIBRE thin<= 2.000px thick> 4.000px (train imgs only)
 it   250 loss 0.5410 valDice 0.7759 t=209s
+it   500 loss 0.3618 valDice 0.7933 t=445s
+it   750 loss 0.3247 valDice 0.7996 t=638s
+it  1000 loss 0.3165 valDice 0.8031 t=878s
+it  1250 loss 0.3060 valDice 0.8017 t=1122s
+it  1500 loss 0.3006 valDice 0.8037 t=1343s
+BEST valDice 0.8037 | train_time 1343s | TEST dice 0.8021 cldice 0.8537 b0_err 49.4 thin_rec 0.7215 thick_rec 0.9927

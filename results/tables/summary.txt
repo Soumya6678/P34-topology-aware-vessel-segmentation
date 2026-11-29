@@ -1,76 +1,76 @@
-runs loaded: 40  seeds used (complete): [0, 1]  folds: [np.int64(0), np.int64(1), np.int64(2), np.int64(3)]
+runs loaded: 60  seeds used (complete): [0, 1, 2]  folds: [np.int64(0), np.int64(1), np.int64(2), np.int64(3)]
 thin/thick calibre cutoffs per fold (px):       thin_cut  thick_cut
 fold                     
 0          2.0        4.0
 1          2.0        4.0
 2          2.0        4.0
 3          2.0        4.0
-complete matched (fold,seed) cells: 8
+complete matched (fold,seed) cells: 12
 
 MAIN TABLE (DRIVE 4-fold CV, held-out images, thr=0.5; +- SD over seeds)
-A1 U-Net Dice+BCE (baseline)          Dice 79.29+-0.29 | clDice 79.87+-0.05 | b0err 108.0+-4.7 (pred 111.5 / gt 3.6) | thinRec 50.55+-1.32 | medRec 92.42 | thickRec 96.45+-0.23 | Prec 79.91 | Sens 79.71 | AUC 97.02
-A2 + soft-clDice [SOTA]               Dice 79.43+-0.00 | clDice 82.26+-0.35 | b0err 47.6+-4.2 (pred 51.2 / gt 3.6) | thinRec 58.43+-2.39 | medRec 94.06 | thickRec 97.35+-0.33 | Prec 77.85 | Sens 81.71 | AUC 96.74
-A3 + Skeleton Recall [SOTA]           Dice 76.63+-0.22 | clDice 82.48+-0.40 | b0err 66.5+-7.8 (pred 70.1 / gt 3.6) | thinRec 70.67+-1.98 | medRec 96.32 | thickRec 97.69+-1.10 | Prec 68.90 | Sens 87.48 | AUC 96.99
-A3o + Skeleton Recall, official tube   Dice 78.62+-0.07 | clDice 81.85+-0.05 | b0err 85.8+-10.1 (pred 89.4 / gt 3.6) | thinRec 63.26+-0.18 | medRec 95.51 | thickRec 97.66+-0.55 | Prec 73.34 | Sens 85.72 | AUC 97.04
-A4 + thin-weighted SkelRecall (ours)  Dice 75.08+-0.45 | clDice 82.11+-0.85 | b0err 70.3+-11.6 (pred 73.9 / gt 3.6) | thinRec 75.40+-0.36 | medRec 97.00 | thickRec 98.38+-0.47 | Prec 65.33 | Sens 89.00 | AUC 96.93
+A1 U-Net Dice+BCE (baseline)          Dice 79.37+-0.25 | clDice 79.98+-0.19 | b0err 105.2+-5.9 (pred 108.8 / gt 3.6) | thinRec 50.39+-0.98 | medRec 92.40 | thickRec 96.54+-0.23 | Prec 80.09 | Sens 79.63 | AUC 97.03
+A2 + soft-clDice [SOTA]               Dice 79.45+-0.04 | clDice 82.33+-0.27 | b0err 47.9+-3.0 (pred 51.5 / gt 3.6) | thinRec 58.29+-1.71 | medRec 93.88 | thickRec 97.20+-0.35 | Prec 78.13 | Sens 81.50 | AUC 96.80
+A3 + Skeleton Recall [SOTA]           Dice 76.64+-0.16 | clDice 82.59+-0.34 | b0err 66.9+-5.6 (pred 70.5 / gt 3.6) | thinRec 71.37+-1.85 | medRec 96.47 | thickRec 97.69+-0.78 | Prec 68.70 | Sens 87.76 | AUC 97.05
+A3o + Skeleton Recall, official tube   Dice 78.57+-0.10 | clDice 81.83+-0.05 | b0err 91.2+-11.8 (pred 94.8 / gt 3.6) | thinRec 63.92+-1.15 | medRec 95.54 | thickRec 97.49+-0.48 | Prec 73.25 | Sens 85.77 | AUC 97.06
+A4 + thin-weighted SkelRecall (ours)  Dice 75.12+-0.33 | clDice 82.19+-0.62 | b0err 69.3+-8.4 (pred 72.9 / gt 3.6) | thinRec 75.28+-0.33 | medRec 96.90 | thickRec 98.18+-0.48 | Prec 65.50 | Sens 88.83 | AUC 96.92
 
 PAIRED vs A1 (per image, averaged over seeds; 95% bootstrap CI over the 20 images)
-A2: b0 err reduction +55.9% (d=-60.4, CI -66.7..-53.9) | dDice +0.14pp (CI -0.55..+1.16) | dThin +7.88pp (CI +6.70..+9.08) | dThick +0.90pp | folds better b0 4/4 thin 4/4
+A2: b0 err reduction +54.5% (d=-57.3, CI -62.7..-51.7) | dDice +0.08pp (CI -0.52..+0.95) | dThin +7.90pp (CI +7.00..+8.77) | dThick +0.66pp | folds better b0 4/4 thin 4/4
     S1(b0 >=20% lower) True | S2(Dice >= -1pp) True | S3(thin >= +3pp) True | S4(>=3/4 folds) True -> ALL True
-A3: b0 err reduction +38.4% (d=-41.4, CI -47.5..-34.9) | dDice -2.66pp (CI -3.80..-1.36) | dThin +20.12pp (CI +18.43..+21.77) | dThick +1.24pp | folds better b0 4/4 thin 4/4
+A3: b0 err reduction +36.4% (d=-38.3, CI -44.2..-32.5) | dDice -2.73pp (CI -3.83..-1.48) | dThin +20.98pp (CI +19.47..+22.51) | dThick +1.15pp | folds better b0 4/4 thin 4/4
     S1(b0 >=20% lower) True | S2(Dice >= -1pp) False | S3(thin >= +3pp) True | S4(>=3/4 folds) True -> ALL False
-A3o: b0 err reduction +20.5% (d=-22.1, CI -28.2..-16.1) | dDice -0.67pp (CI -1.52..+0.33) | dThin +12.71pp (CI +11.39..+13.93) | dThick +1.21pp | folds better b0 4/4 thin 4/4
-    S1(b0 >=20% lower) True | S2(Dice >= -1pp) True | S3(thin >= +3pp) True | S4(>=3/4 folds) True -> ALL True
-A4: b0 err reduction +34.9% (d=-37.6, CI -46.4..-28.1) | dDice -4.21pp (CI -5.60..-2.42) | dThin +24.85pp (CI +22.86..+26.85) | dThick +1.93pp | folds better b0 4/4 thin 4/4
+A3o: b0 err reduction +13.2% (d=-13.9, CI -19.5..-8.6) | dDice -0.81pp (CI -1.63..+0.12) | dThin +13.53pp (CI +12.46..+14.57) | dThick +0.95pp | folds better b0 4/4 thin 4/4
+    S1(b0 >=20% lower) False | S2(Dice >= -1pp) True | S3(thin >= +3pp) True | S4(>=3/4 folds) True -> ALL False
+A4: b0 err reduction +34.1% (d=-35.8, CI -43.5..-27.6) | dDice -4.26pp (CI -5.57..-2.62) | dThin +24.89pp (CI +23.20..+26.70) | dThick +1.64pp | folds better b0 4/4 thin 4/4
     S1(b0 >=20% lower) True | S2(Dice >= -1pp) False | S3(thin >= +3pp) True | S4(>=3/4 folds) True -> ALL False
 
 PER FOLD
-            dice  b0_err  thin_recall  thick_recall
-arm fold                                           
-A1  0     0.8071    98.7       0.5121        0.9904
-    1     0.8063   120.8       0.6254        0.9911
-    2     0.7896   103.4       0.4011        0.9775
-    3     0.7686   108.9       0.4835        0.8990
-A2  0     0.8005    44.2       0.5716        0.9881
-    1     0.8048    47.5       0.6875        0.9897
-    2     0.7895    45.4       0.4973        0.9819
-    3     0.7823    53.2       0.5809        0.9344
-A3  0     0.7773    62.0       0.6801        0.9933
-    1     0.7638    71.4       0.8227        0.9959
-    2     0.7704    65.3       0.6319        0.9908
-    3     0.7537    67.4       0.6921        0.9275
-A3o 0     0.7962    79.8       0.6089        0.9944
-    1     0.7850    93.8       0.7581        0.9969
-    2     0.7900    84.5       0.5524        0.9895
-    3     0.7735    85.1       0.6109        0.9256
-A4  0     0.7565    76.8       0.7363        0.9923
-    1     0.7481    63.7       0.8431        0.9949
-    2     0.7537    70.1       0.6762        0.9898
-    3     0.7449    70.7       0.7606        0.9582
+            dice    b0_err  thin_recall  thick_recall
+arm fold                                             
+A1  0     0.8071   94.4667       0.5059        0.9892
+    1     0.8075  112.4000       0.6180        0.9907
+    2     0.7889  103.0667       0.4005        0.9774
+    3     0.7715  110.6667       0.4911        0.9044
+A2  0     0.8004   43.7333       0.5627        0.9855
+    1     0.8039   48.1333       0.6988        0.9907
+    2     0.7917   43.0667       0.4899        0.9816
+    3     0.7820   56.6000       0.5801        0.9304
+A3  0     0.7768   60.5333       0.6945        0.9929
+    1     0.7623   70.7333       0.8244        0.9960
+    2     0.7732   65.4667       0.6285        0.9905
+    3     0.7534   70.7333       0.7072        0.9283
+A3o 0     0.7962   80.2667       0.6259        0.9939
+    1     0.7838  101.0667       0.7611        0.9964
+    2     0.7901   86.6000       0.5517        0.9893
+    3     0.7726   97.0000       0.6179        0.9201
+A4  0     0.7576   71.0000       0.7455        0.9921
+    1     0.7469   64.0667       0.8472        0.9958
+    2     0.7572   67.6667       0.6749        0.9899
+    3     0.7430   74.5333       0.7436        0.9496
 
-ABLATION (thin weighting on/off: A4 - A3): db0 +3.8 | dDice -1.55pp | dThin +4.73pp (CI +3.58..+6.17) | dThick +0.69pp | dPrec -3.57pp
+ABLATION (thin weighting on/off: A4 - A3): db0 +2.5 | dDice -1.53pp | dThin +3.91pp (CI +3.01..+4.84) | dThick +0.49pp | dPrec -3.19pp
 
-TUBE CHECK (official clipped tube A3o - our tube A3): db0 +19.3 | dDice +1.99pp (CI +1.62..+2.37) | dThin -7.41pp | dPrec +4.44pp
+TUBE CHECK (official clipped tube A3o - our tube A3): db0 +24.4 | dDice +1.92pp (CI +1.54..+2.26) | dThin -7.45pp | dPrec +4.55pp
 
 SENSITIVITY (threshold; b0 with >=10px components)
-           dice   b0_err  b0_err_min10  thin_recall
-arm thr                                            
-A1  0.3  0.7889  117.225        36.100       0.5651
-    0.5  0.7929  107.950        32.225       0.5055
-    0.7  0.7892  109.025        31.775       0.4372
-A2  0.3  0.7894   46.600        27.875       0.6201
-    0.5  0.7943   47.575        28.875       0.5843
-    0.7  0.7947   52.875        30.175       0.5420
-A3  0.3  0.7518   73.025        30.700       0.7341
-    0.5  0.7663   66.525        28.625       0.7067
-    0.7  0.7794   59.625        25.975       0.6670
-A3o 0.3  0.7752   94.525        29.125       0.6701
-    0.5  0.7862   85.800        28.375       0.6326
-    0.7  0.7937   81.425        27.650       0.5876
-A4  0.3  0.7340   78.650        37.625       0.7768
-    0.5  0.7508   70.325        34.700       0.7540
-    0.7  0.7681   66.300        31.850       0.7200
+           dice    b0_err  b0_err_min10  thin_recall
+arm thr                                             
+A1  0.3  0.7904  111.5167       34.7500       0.5644
+    0.5  0.7937  105.1500       31.8833       0.5039
+    0.7  0.7895  108.1667       31.1167       0.4339
+A2  0.3  0.7900   46.5500       27.5000       0.6185
+    0.5  0.7945   47.8833       28.6833       0.5829
+    0.7  0.7944   53.3167       30.2167       0.5399
+A3  0.3  0.7517   73.8333       30.9500       0.7411
+    0.5  0.7664   66.8667       29.2500       0.7137
+    0.7  0.7800   61.5000       26.4333       0.6740
+A3o 0.3  0.7745  100.0833       31.0833       0.6769
+    0.5  0.7857   91.2333       29.3667       0.6392
+    0.7  0.7933   85.4667       27.9167       0.5929
+A4  0.3  0.7345   75.3000       36.4667       0.7763
+    0.5  0.7512   69.3167       34.1833       0.7528
+    0.7  0.7679   65.5833       31.3500       0.7176
 
-HARDWARE {'cpu': '12th Gen Intel(R) Core(TM) i5-1235U (CPU only, no GPU)', 'torch': '2.10.0+cpu', 'python': '3.12.4', 'n_runs': 40, 'mean_run_min': 18.47083333333333, 'grid_min': 246.27777777777774, 'note': '3 runs in parallel, 4 threads each; grid_min = sum of run times / 3'}
+HARDWARE {'cpu': '12th Gen Intel(R) Core(TM) i5-1235U (CPU only, no GPU)', 'torch': '2.10.0+cpu', 'python': '3.12.4', 'n_runs': 60, 'mean_run_min': 17.290277777777778, 'grid_min': 345.8055555555556, 'note': '3 runs in parallel, 4 threads each; grid_min = sum of run times / 3'}
 
 figures written to figures/

@@ -15,7 +15,7 @@ dec = json.load(open(os.path.join(T, "decision.json")))
 tax = pd.read_csv(os.path.join(T, "failure_taxonomy.csv")).set_index("arm")
 hw = json.load(open(os.path.join(T, "hardware.json")))
 syn = pd.read_csv(os.path.join(ROOT, "results", "sanity", "synthetic_breaks.csv")).groupby("k_breaks").mean(numeric_only=True)
-seeds = sorted({int(r.split("_s")[-1]) for r in os.listdir(os.path.join(ROOT, "results", "runs"))})
+seeds = json.load(open(os.path.join(T, "used_seeds.json")))["seeds_used"]
 NAVY = RGBColor(0x1F, 0x3A, 0x5F)
 
 prs = Presentation(); prs.slide_width, prs.slide_height = Inches(13.333), Inches(7.5)
@@ -92,7 +92,7 @@ for a in main.index:
 add_table(s, rows, 0.6, 1.5, 12.0)
 tf = s.shapes.add_textbox(Inches(0.6), Inches(4.6), Inches(12), Inches(2.5)).text_frame; tf.word_wrap = True
 lines = [f"{a}: β0 error {dec[a]['b0_reduction_pct']:+.1f}%, Dice {dec[a]['d_dice_pp']:+.2f} pp, thin {dec[a]['d_thin_pp']:+.2f} pp vs A1"
-         for a in ["A2", "A3", "A4"]]
+         for a in [x for x in ["A2", "A3", "A3o", "A4"] if x in dec]]
 for i, l in enumerate(lines):
     par = tf.paragraphs[0] if i == 0 else tf.add_paragraph(); par.text = "• " + l
     for r in par.runs: r.font.size = Pt(24)
@@ -113,7 +113,7 @@ slide("Failure cases", [f"Spurious fragments / img: " + ", ".join(f"{a} {tax.loc
 # 9 extension + criteria
 slide("Our extension and pre-declared criteria",
       [f"{a}: S1 {'✓' if dec[a]['S1'] else '✗'}  S2 {'✓' if dec[a]['S2'] else '✗'}  S3 {'✓' if dec[a]['S3'] else '✗'}  S4 {'✓' if dec[a]['S4'] else '✗'}"
-       for a in ["A2", "A3", "A4"]] +
+       for a in [x for x in ["A2", "A3", "A3o", "A4"] if x in dec]] +
       ["S1 β0 −20%, S2 Dice ≥ −1 pp, S3 thin +3 pp, S4 3/4 folds",
        "No thresholds moved after seeing results"])
 # 10 limitations + repo

@@ -42,8 +42,10 @@ def main(seed=0):
     cfg = yaml.safe_load(open(os.path.join(ROOT, "configs", "default.yaml")))
     data = load_drive_training(os.path.join(ROOT, cfg["data_root"]))
     folds = make_folds(data.keys(), cfg["n_folds"], cfg["n_val"], cfg["split_seed"])
-    arms = [a for a in ["A1", "A2", "A3", "A4"]
-            if all(os.path.exists(os.path.join(ROOT, "outputs", "probs", f"{a}_f{f}_s{seed}.npz")) for f in range(4))]
+    ok = lambda a, f: os.path.exists(os.path.join(ROOT, "outputs", "probs", f"{a}_f{f}_s{seed}.npz"))
+    folds = [fd for fd in folds if ok("A1", fd["fold"])]
+    arms = [a for a in ["A1", "A2", "A3", "A3o", "A4"] if all(ok(a, fd["fold"]) for fd in folds)]
+    folds = [fd for fd in folds if all(ok(a, fd["fold"]) for a in arms)]
     rows = []
     odir = os.path.join(ROOT, "figures", "overlays"); os.makedirs(odir, exist_ok=True)
     for fd in folds:

@@ -6,3 +6,4 @@ outputs/
 __pycache__/
 submission/
 *.zip
+third_party/

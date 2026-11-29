@@ -1,0 +1,18 @@
+seed=0
+img 21: tube pixels official=21462 ours=28599 IoU=0.610
+img 22: tube pixels official=26345 ours=35601 IoU=0.599
+img 23: tube pixels official=19244 ours=20671 IoU=0.737
+img 24: tube pixels official=32767 ours=39877 IoU=0.647
+img 25: tube pixels official=27134 ours=32716 IoU=0.638
+MAX ABS DIFFERENCE official vs ours over 5 DRIVE images:
+  soft_skeleton                            0.00e+00  MATCH
+  soft_cldice_loss                         0.00e+00  MATCH
+  soft_dice                                0.00e+00  MATCH
+  dice+cldice (alpha .5)                   0.00e+00  MATCH
+  clDice metric                            0.00e+00  MATCH
+  A3o tube vs official SkeletonTransform   0.00e+00  MATCH
+  SkelRecall loss (ours = 1 + official)    0.00e+00  MATCH
+Note: official SkeletonRecall returns -recall, ours 1-recall (same gradient). Official default batch_dice=False
+averages recall per sample; we pool over the batch (= batch_dice=True). Official tube = diamond radius 2 CLIPPED
+to the vessel mask; our A3/A4 tube = 3x3 square NOT clipped (extends into background around thin vessels).
+Arm A3o uses the official tube (verified identical above) to measure the effect of this deviation.

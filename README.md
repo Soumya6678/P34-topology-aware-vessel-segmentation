@@ -27,19 +27,41 @@ plus Dice and clDice. We compare a plain U-Net (Dice+BCE) against two published 
 ## Reproduce (one command)
 ```bash
 pip install -r requirements.txt
-bash run_all.sh                 # seeds "0"  (what the report's main table uses — see RESULTS below)
-SEEDS="0 1 2" bash run_all.sh   # full 3-seed grid if you have the time
+bash run_all.sh                 # seed 0, arms A1 A2 A3 A3o A4 x 4 folds
+SEEDS="0 1 2" bash run_all.sh   # the seeds listed under Results (see results/tables/used_seeds.json)
 ```
 `run_all.sh` runs: metric sanity checks → training grid (A1–A4 × 4 folds × seeds, 3 parallel CPU jobs) →
 `src/aggregate.py` (main table, paired differences, S1–S4 decision, ablation, sensitivity, figures) → `src/failure.py`
 (error taxonomy + overlays for every held-out image). Seeds are fixed and printed at the top of every run log
 (`results/runs/<arm>_f<fold>_s<seed>/log.txt`).
 
+<!--RESULTS_START-->
 ## Hardware + runtime
-RESULTS_HARDWARE
+* 12th Gen Intel(R) Core(TM) i5-1235U (CPU only, no GPU), PyTorch 2.10.0+cpu, Python 3.12.4.
+* 20 training runs, mean 19.8 min per run (3 in parallel, 4 threads each); one seed (20 runs: 5 arms x 4 folds) takes about 2.2 h wall-clock on this laptop; no GPU needed.
 
 ## Results
-RESULTS_TABLE
+DRIVE 4-fold CV, 20 held-out images, threshold 0.5, seeds [0]. Mean ± SD over folds. Produced by `src/aggregate.py` -> `results/tables/`.
+
+| Arm | Method | Dice % | clDice % | β0 error ↓ | thin recall % | thick recall % | precision % |
+|---|---|---|---|---|---|---|---|
+| A1 | U-Net Dice+BCE (baseline) | 79.09 ± 1.72 | 79.84 | 111.2 ± 27.3 | 51.49 ± 10.81 | 96.29 | 79.46 |
+| A2 | + soft-clDice [SOTA] | 79.43 ± 1.19 | 82.01 | 44.6 ± 4.6 | 56.74 ± 7.39 | 97.12 | 78.56 |
+| A3 | + Skeleton Recall [SOTA] | 76.79 ± 0.77 | 82.76 | 72.0 ± 8.7 | 72.07 ± 8.00 | 98.46 | 68.42 |
+| A3o | + Skeleton Recall, official tube | 78.66 ± 0.91 | 81.88 | 93.0 ± 9.5 | 63.13 ± 9.00 | 98.05 | 73.19 |
+| A4 | + thin-weighted SkelRecall (ours) | 75.40 ± 0.31 | 82.71 | 62.1 ± 5.7 | 75.66 ± 6.09 | 98.71 | 65.60 |
+
+Paired vs A1 and pre-declared criteria (S1 β0 −20 %, S2 Dice ≥ −1 pp, S3 thin +3 pp, S4 ≥3/4 folds):
+
+| Arm | Δβ0 error | ΔDice pp | Δthin pp | Δthick pp | S1 | S2 | S3 | S4 |
+|---|---|---|---|---|---|---|---|---|
+| A2 | +59.9 % | +0.34 | +5.26 | +0.83 | ✓ | ✓ | ✓ | ✓ |
+| A3 | +35.2 % | -2.30 | +20.58 | +2.17 | ✓ | ✗ | ✓ | ✓ |
+| A3o | +16.4 % | -0.42 | +11.64 | +1.76 | ✗ | ✓ | ✓ | ✓ |
+| A4 | +44.1 % | -3.68 | +24.17 | +2.42 | ✓ | ✗ | ✓ | ✓ |
+
+Official-code check: `results/verify_official/verify_log.txt` (our losses/metric = official clDice and Skeleton-Recall code, max |diff| = 0). Report: `report/P34_report.pdf`, slides: `report/P34_slides.pptx`.
+<!--RESULTS_END-->
 
 ## Repository layout
 ```

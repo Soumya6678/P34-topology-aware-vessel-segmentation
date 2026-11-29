@@ -1,0 +1,34 @@
+﻿16 runs to do
+[     0s] start A1 f0 s0
+[     0s] start A2 f0 s0
+[     0s] start A3 f0 s0
+[   925s] done  ('A1', 0, 0) rc=0
+[   930s] start A4 f0 s0
+[   930s] done  ('A3', 0, 0) rc=0
+[   935s] start A1 f1 s0
+[  1515s] done  ('A2', 0, 0) rc=0
+[  1520s] start A2 f1 s0
+[  1935s] done  ('A4', 0, 0) rc=0
+[  1935s] done  ('A1', 1, 0) rc=0
+[  1940s] start A3 f1 s0
+[  1940s] start A4 f1 s0
+[  3146s] done  ('A4', 1, 0) rc=0
+[  3151s] start A1 f2 s0
+[  3151s] done  ('A3', 1, 0) rc=0
+[  3156s] start A2 f2 s0
+[  3391s] done  ('A2', 1, 0) rc=0
+[  3396s] start A3 f2 s0
+[  4316s] done  ('A1', 2, 0) rc=0
+[  4321s] start A4 f2 s0
+[  4576s] done  ('A3', 2, 0) rc=0
+[  4581s] start A1 f3 s0
+[  5131s] done  ('A2', 2, 0) rc=0
+[  5136s] start A2 f3 s0
+[  5486s] done  ('A4', 2, 0) rc=0
+[  5492s] start A3 f3 s0
+[  5727s] done  ('A1', 3, 0) rc=0
+[  5732s] start A4 f3 s0
+[  6592s] done  ('A3', 3, 0) rc=0
+[  6717s] done  ('A4', 3, 0) rc=0
+[  6757s] done  ('A2', 3, 0) rc=0
+GRID FINISHED

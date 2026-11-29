@@ -25,8 +25,9 @@ dec = json.load(open(os.path.join(T, "decision.json")))
 sens = pd.read_csv(os.path.join(T, "sensitivity.csv"))
 tax = pd.read_csv(os.path.join(T, "failure_taxonomy.csv")).set_index("arm")
 syn = pd.read_csv(os.path.join(ROOT, "results", "sanity", "synthetic_breaks.csv")).groupby("k_breaks").mean(numeric_only=True)
-runs = sorted(os.listdir(os.path.join(ROOT, "results", "runs")))
-seeds = sorted({int(r.split("_s")[-1]) for r in runs})
+runs = sorted(r for r in os.listdir(os.path.join(ROOT, "results", "runs")) if os.path.exists(os.path.join(ROOT, "results", "runs", r, "metrics.csv")))
+seeds = json.load(open(os.path.join(T, "used_seeds.json")))["seeds_used"]
+runs = [r for r in runs if int(r.split("_s")[-1]) in seeds]
 NSEED = len(seeds)
 hw = json.load(open(os.path.join(T, "hardware.json"))) if os.path.exists(os.path.join(T, "hardware.json")) else {}
 cut = pd.read_csv(os.path.join(T, "per_fold.csv"))
@@ -68,7 +69,8 @@ def fig(path, w, caption):
 
 
 COLW = 3.25 * inch
-NAMES = {"A1": "A1 U-Net, Dice+BCE", "A2": "A2 +soft-clDice [26]", "A3": "A3 +Skel. Recall [12]", "A4": "A4 +thin-w. SR (ours)"}
+NAMES = {"A1": "A1 U-Net, Dice+BCE", "A2": "A2 +soft-clDice [26]", "A3": "A3 +Skel. Recall [12]", "A3o": "A3o +SR, official tube", "A4": "A4 +thin-w. SR (ours)"}
+ARMS = [a for a in ["A2", "A3", "A3o", "A4"] if a in dec]
 
 
 def yes(b): return "pass" if b else "fail"
@@ -77,8 +79,8 @@ def yes(b): return "pass" if b else "fail"
 def story():
     A = main.loc; s = []
     a1 = A["A1"]
-    best_b0 = min(["A2", "A3", "A4"], key=lambda a: dec[a]["b0_reduction_pct"] * -1)
-    any_pass = any(dec[a]["all_pass"] for a in ["A2", "A3", "A4"])
+    best_b0 = min(ARMS, key=lambda a: dec[a]["b0_reduction_pct"] * -1)
+    any_pass = any(dec[a]["all_pass"] for a in ARMS)
     s += [p("Do Topology-Aware Losses Keep Retinal Vessel Maps Connected? A Controlled DRIVE Study of "
             "clDice, Skeleton Recall and a Thin-Weighted Variant", TITLE),
           p("Soumya Smita Sahoo (1024240041) &nbsp;&nbsp; Himasri Chadalavada (1024240038)<br/>"
@@ -134,7 +136,14 @@ def story():
         "and the weight is &lambda;=1 as in the official nnU-Net integration. <b>A4 (our extension)</b> is the same as A3 but with a weighted "
         "skeleton S<sub>w</sub> = S + &beta;&middot;S<sub>thin</sub>, &beta;=2. S<sub>thin</sub> is the tubed skeleton of pixels whose local calibre "
         "(2&times; Euclidean distance transform) lies at or below the fold's 33rd-percentile cutoff, computed on training images only. "
-        "Rationale: thin capillaries cause most breaks but contribute little to any skeleton sum.")]
+        "Rationale: thin capillaries cause most breaks but contribute little to any skeleton sum. "
+        "<b>A3o</b> is A3 with the official tube (diamond radius 2, clipped to the vessel mask); see Sec. 3.4.")]
+    s += [p("3.4 Verification against the official code", H2), p(
+        "We cloned the official repositories (jocpae/clDice, MIC-DKFZ/Skeleton-Recall) and ran their functions next to ours "
+        "on 5 real DRIVE masks (src/verify_official.py, results/verify_official). The two give identical outputs (max |diff| = 0) for soft-skeleton, soft-clDice, "
+        "soft Dice, the clDice metric, the Skeleton Recall loss on the same target, and the official tube transform (A3o). The check "
+        "found one deviation in our A3/A4 target: our 3&times;3 tube is <i>not</i> clipped to the vessel mask, so it also rewards "
+        "background pixels next to thin vessels (tube IoU with the official one is about 0.6). We kept A3 as pre-run and added A3o to measure the effect.")]
     s += [p("3.3 Metrics", H2), p(
         "All metrics are computed on full images inside the FOV at threshold 0.5. <b>&beta;<sub>0</sub> error</b> = |#components(P) &minus; #components(G)|, "
         "8-connected, no size filter (primary). <b>Thin/medium/thick centreline recall</b> is the fraction of GT skeleton pixels predicted, "
@@ -169,7 +178,7 @@ def story():
                         table(rows, [0.95 * inch, 0.47 * inch, 0.36 * inch, 0.47 * inch, 0.47 * inch, 0.36 * inch, 0.3 * inch])]),
           Spacer(1, 5)]
     rows = [["Arm", "&Delta;&beta;<sub>0</sub> err", "&Delta;Dice pp", "&Delta;thin pp", "&Delta;thick pp", "folds b0/thin", "S1", "S2", "S3", "S4"]]
-    for a in ["A2", "A3", "A4"]:
+    for a in ARMS:
         d = dec[a]
         rows.append([a, f"{d['b0_reduction_pct']:+.1f}%", f"{d['d_dice_pp']:+.2f}", f"{d['d_thin_pp']:+.2f}<br/>[{d['ci_thin_pp'][0]:+.1f},{d['ci_thin_pp'][1]:+.1f}]",
                      f"{d['d_thick_pp']:+.2f}", f"{d['folds_b0_better']}/4, {d['folds_thin_better']}/4",
@@ -179,11 +188,11 @@ def story():
                         table(rows, [0.3 * inch, 0.42 * inch, 0.38 * inch, 0.55 * inch, 0.38 * inch, 0.48 * inch, 0.2 * inch, 0.2 * inch, 0.2 * inch, 0.2 * inch])]),
           Spacer(1, 4)]
     txt = []
-    for a in ["A2", "A3", "A4"]:
+    for a in ARMS:
         d = dec[a]
         txt.append(f"{a} changes &beta;<sub>0</sub> error by {d['b0_reduction_pct']:+.1f}% (better in {d['folds_b0_better']}/4 folds), "
                    f"Dice by {d['d_dice_pp']:+.2f} pp, thin recall by {d['d_thin_pp']:+.2f} pp and thick recall by {d['d_thick_pp']:+.2f} pp")
-    h2 = all(abs(dec[a]["d_thin_pp"]) >= abs(dec[a]["d_thick_pp"]) for a in ["A2", "A3", "A4"])
+    h2 = all(abs(dec[a]["d_thin_pp"]) >= abs(dec[a]["d_thick_pp"]) for a in ARMS)
     s += [p("; ".join(txt) + ". " + (
         "In every arm the thin-vessel change is larger in magnitude than the thick-vessel change, which agrees with H2." if h2 else
         "The thin-vs-thick pattern is not uniform across arms, so H2 is only partly supported.") +
@@ -215,6 +224,14 @@ def story():
     s += [KeepTogether([p("Table 3. Sensitivity: &beta;<sub>0</sub> error with/without &ge;10-px component filter, and Dice/&beta;<sub>0</sub> error at thresholds 0.3 and 0.7.", CAP),
                         table(rows, [0.3 * inch, 0.55 * inch, 0.6 * inch, 0.45 * inch, 0.45 * inch, 0.45 * inch, 0.45 * inch])]), Spacer(1, 4)]
 
+    tb = dec.get("tube_A3o_minus_A3")
+    if tb:
+        s += [p(f"<b>Tube check (A3o &minus; A3).</b> Using the official clipped tube changes Dice by {tb['d_dice_pp']:+.2f} pp "
+                f"(CI [{tb['ci_dice_pp'][0]:+.2f}, {tb['ci_dice_pp'][1]:+.2f}]), precision by {tb['d_precision_pp']:+.2f} pp, thin recall by "
+                f"{tb['d_thin_pp']:+.2f} pp and &beta;<sub>0</sub> error by {tb['d_b0_err']:+.1f}. "
+                + ("So a large part of A3's Dice loss came from our unclipped tube, not from the Skeleton Recall idea itself." if tb['d_dice_pp'] > 0.5 else
+                   "So the tube detail is not what drives A3's behaviour."))]
+
     # ---------- 6 failure analysis
     rows = [["Arm", "spurious frag./img", "breaks/img", "missed thin skel. %"]]
     for a in tax.index:
@@ -234,13 +251,13 @@ def story():
               "Figure 4. Crop of the image with the worst baseline thin recall. White TP, red missed (FN), blue false positive.")]
 
     # ---------- 7 changes from proposal
-    passed = [a for a in ["A2", "A3", "A4"] if dec[a]["all_pass"]]
-    h1 = [a for a in ["A2", "A3"] if dec[a]["S1"] and dec[a]["S2"]]
+    passed = [a for a in ARMS if dec[a]["all_pass"]]
+    h1 = [a for a in ["A2", "A3", "A3o"] if a in dec and dec[a]["S1"] and dec[a]["S2"]]
     s += [p("7. Changes from the proposal", H1), p(
         "<b>Pre-declared direction (18 Oct).</b> H1: at least one topology-aware loss lowers mean &beta;<sub>0</sub> error with Dice within 1 pp. "
         "H2: gains are larger for thin than for thick vessels. H3: gains may shrink under shift. Success required S1&ndash;S4. "
         f"<b>What actually happened.</b> H1 is {'supported for ' + ', '.join(h1) if h1 else 'not supported (no published arm met both S1 and S2)'}. "
-        f"Criteria passed per arm: " + "; ".join(f"{a}: S1 {yes(dec[a]['S1'])}, S2 {yes(dec[a]['S2'])}, S3 {yes(dec[a]['S3'])}, S4 {yes(dec[a]['S4'])}" for a in ["A2", "A3", "A4"]) +
+        f"Criteria passed per arm: " + "; ".join(f"{a}: S1 {yes(dec[a]['S1'])}, S2 {yes(dec[a]['S2'])}, S3 {yes(dec[a]['S3'])}, S4 {yes(dec[a]['S4'])}" for a in ARMS) +
         f". {'The primary claim holds for ' + ', '.join(passed) + '.' if passed else 'No arm meets all of S1–S4, so the primary claim is not supported. We report this as is and have not moved any threshold.'} "
         "<b>Gates.</b> Metric controls C1, C2, C3 and C6 passed before any comparison. The runtime gate was applied: on a CPU-only laptop, "
         f"36 runs (3 seeds) did not fit, so the predeclared contingency was used ({NSEED} seed{'s' if NSEED > 1 else ''} across all folds"
@@ -249,7 +266,7 @@ def story():
         "the augmentation factorial, loss-weight sweeps and &beta;<sub>1</sub>/Betti matching. <b>Changed:</b> CLAHE uses fixed defaults "
         "(not selected on validation data). A3 adds Dice to BCE+SR, matching the official nnU-Net integration rather than the proposal's BCE+SR wording. "
         "The budget is 1500 iterations on 64-px patches and the U-Net is narrow (base 16), both because of CPU compute. <b>Added:</b> arm A4 (thin-weighted "
-        "Skeleton Recall) as our extension, with A4 vs A3 as the ablation.")]
+        "Skeleton Recall) as our extension, with A4 vs A3 as the ablation, and arm A3o after the official-code check revealed our tube deviation.")]
 
     # ---------- 8 limitations
     s += [p("8. Limitations", H1), p(
@@ -292,7 +309,7 @@ def build():
     doc = BaseDocTemplate(path, pagesize=letter, leftMargin=0.75 * inch, rightMargin=0.75 * inch, topMargin=0.8 * inch,
                           bottomMargin=0.8 * inch, title="P34 Topology-Aware Retinal Vessel Segmentation")
     W, H = letter; lm, gap = 0.75 * inch, 0.3 * inch
-    cw = (W - 2 * lm - gap) / 2; top_h = 1.15 * inch; body_h = H - 1.6 * inch
+    cw = (W - 2 * lm - gap) / 2; top_h = 1.75 * inch; body_h = H - 1.6 * inch
     def num(c, d):
         c.setFont("Times-Roman", 8); c.drawCentredString(W / 2, 0.45 * inch, str(d.page))
     first = PageTemplate("first", [Frame(lm, H - 0.8 * inch - top_h, W - 2 * lm, top_h, id="title"),

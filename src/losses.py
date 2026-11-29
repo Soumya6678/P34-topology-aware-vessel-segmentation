@@ -64,6 +64,8 @@ def compute_loss(arm, logits, y, extras, cfg):
         return (1 - a) * base + a * soft_cldice_loss(p, y, cfg["cldice_iters"])
     if arm == "A3":
         return base + cfg["skelrec_lambda"] * skeleton_recall_loss(p, extras[0])   # extras[0] = tubed skeleton (0/1)
+    if arm == "A3o":
+        return base + cfg["skelrec_lambda"] * skeleton_recall_loss(p, extras[2])   # extras[2] = official clipped tube
     if arm == "A4":
         return base + cfg["skelrec_lambda"] * skeleton_recall_loss(p, extras[1])   # extras[1] = thin-weighted skeleton
     raise ValueError(arm)

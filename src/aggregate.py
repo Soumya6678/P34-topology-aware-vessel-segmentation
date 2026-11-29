@@ -15,7 +15,7 @@ import pandas as pd
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TAB = os.path.join(ROOT, "results", "tables"); os.makedirs(TAB, exist_ok=True)
 FIG = os.path.join(ROOT, "figures"); os.makedirs(FIG, exist_ok=True)
-NAMES = {"A1": "U-Net Dice+BCE (baseline)", "A2": "+ soft-clDice [SOTA]", "A3": "+ Skeleton Recall [SOTA]",
+NAMES = {"A1": "U-Net Dice+BCE (baseline)", "A2": "+ soft-clDice [SOTA]", "A3": "+ Skeleton Recall [SOTA]", "A3o": "+ Skeleton Recall, official tube",
          "A4": "+ thin-weighted SkelRecall (ours)"}
 METRICS = ["dice", "cldice", "b0_err", "thin_recall", "medium_recall", "thick_recall", "precision", "sensitivity", "auc"]
 
@@ -34,9 +34,19 @@ def main():
     def P(s=""):
         print(s); out.write(s + "\n")
 
-    P(f"runs loaded: {len(files)}  seeds: {sorted(df.seed.unique())}  folds: {sorted(df.fold.unique())}")
+    # keep only seeds where EVERY arm finished on EVERY fold (partially finished seeds are ignored, never mixed in)
+    # arms = those finished on all 4 folds for seed 0 (an unfinished arm is dropped, never partially reported)
+    s0 = df[(df.seed == 0) & (df.thr == 0.5)][["arm", "fold"]].drop_duplicates()
+    all_arms = sorted(a for a, g in s0.groupby("arm") if g.fold.nunique() == 4)
+    df = df[df.arm.isin(all_arms)]; n_cells = len(all_arms) * 4
+    done = df[df.thr == 0.5].groupby("seed").apply(lambda x: x[["arm", "fold"]].drop_duplicates().shape[0])
+    used = sorted(int(s) for s in done[done == n_cells].index)
+    df = df[df.seed.isin(used)]
+    files = [f for f in files if int(f.replace("\\", "/").split("/")[-2].split("_s")[-1]) in used]
+    json.dump({"seeds_used": used, "arms": all_arms}, open(os.path.join(TAB, "used_seeds.json"), "w"))
+    P(f"runs loaded: {len(files)}  seeds used (complete): {used}  folds: {sorted(df.fold.unique())}")
     P("thin/thick calibre cutoffs per fold (px): " + df.groupby("fold")[["thin_cut", "thick_cut"]].first().round(3).to_string())
-    arms = [a for a in ["A1", "A2", "A3", "A4"] if a in df.arm.unique()]
+    arms = [a for a in ["A1", "A2", "A3", "A3o", "A4"] if a in df.arm.unique()]
     seeds = sorted(df.seed.unique())
     # use only (fold, seed) combos where all arms completed -> fully paired comparison
     comp = df[df.thr == 0.5].groupby(["fold", "seed"]).arm.nunique()
@@ -109,6 +119,15 @@ def main():
           f"dThin {ab['d_thin_pp']:+.2f}pp (CI {ab['ci_thin_pp'][0]:+.2f}..{ab['ci_thin_pp'][1]:+.2f}) | "
           f"dThick {ab['d_thick_pp']:+.2f}pp | dPrec {ab['d_precision_pp']:+.2f}pp")
 
+    if "A3" in arms and "A3o" in arms:
+        a3 = d5[d5.arm == "A3"].set_index(key); a3o = d5[d5.arm == "A3o"].set_index(key)
+        dt = (a3o[METRICS] - a3[METRICS]).reset_index().groupby("image")[METRICS].mean()
+        tb = {"d_b0_err": dt.b0_err.mean(), "d_dice_pp": 100 * dt.dice.mean(), "d_thin_pp": 100 * dt.thin_recall.mean(),
+              "d_thick_pp": 100 * dt.thick_recall.mean(), "d_precision_pp": 100 * dt.precision.mean(), "ci_dice_pp": boot_ci(100 * dt.dice)}
+        decision["tube_A3o_minus_A3"] = tb
+        P(f"\nTUBE CHECK (official clipped tube A3o - our tube A3): db0 {tb['d_b0_err']:+.1f} | dDice {tb['d_dice_pp']:+.2f}pp "
+          f"(CI {tb['ci_dice_pp'][0]:+.2f}..{tb['ci_dice_pp'][1]:+.2f}) | dThin {tb['d_thin_pp']:+.2f}pp | dPrec {tb['d_precision_pp']:+.2f}pp")
+
     # ---- sensitivity: threshold and >=10px component filter
     sens = d.groupby(["arm", "thr"])[["dice", "b0_err", "b0_err_min10", "thin_recall"]].mean().round(4)
     sens.to_csv(os.path.join(TAB, "sensitivity.csv")); P("\nSENSITIVITY (threshold; b0 with >=10px components)\n" + sens.to_string())
@@ -135,7 +154,7 @@ def main():
     P(f"\nHARDWARE {hw}")
 
     # ---- figures
-    cols = {"A1": "#7f7f7f", "A2": "#1f77b4", "A3": "#2ca02c", "A4": "#d62728"}
+    cols = {"A1": "#7f7f7f", "A2": "#1f77b4", "A3": "#2ca02c", "A3o": "#98df8a", "A4": "#d62728"}
     fig, ax = plt.subplots(1, 3, figsize=(10, 2.8))
     for j, m in enumerate(["b0_err", "dice", "thin_recall"]):
         for k, a in enumerate(arms):

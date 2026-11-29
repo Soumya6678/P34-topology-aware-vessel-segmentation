@@ -1,0 +1,11 @@
+RUN A3o_f0_s0 | seed=0 | torch=2.10.0+cpu | threads=4
+CONFIG {"data_root": "data/DRIVE", "n_folds": 4, "n_val": 3, "split_seed": 2026, "patch": 64, "batch": 16, "iters": 1500, "lr": 0.001, "eval_every": 250, "unet_base": 16, "unet_levels": 4, "threshold": 0.5, "sens_thresholds": [0.3, 0.5, 0.7], "cldice_alpha": 0.5, "cldice_iters": 10, "skelrec_lambda": 1.0, "thin_beta": 2.0, "thin_q": 33, "thick_q": 67, "threads": 4}
+SPLIT train=[21, 22, 23, 24, 25, 26, 27, 33, 34, 37, 38, 39] val=[29, 35, 40] test=[28, 30, 31, 32, 36]
+NORM mean=115.056 std=31.486 | CALIBRE thin<= 2.000px thick> 4.000px (train imgs only)
+it   250 loss 1.2049 valDice 0.7262 t=197s
+it   500 loss 0.7273 valDice 0.7644 t=384s
+it   750 loss 0.6170 valDice 0.7828 t=577s
+it  1000 loss 0.5815 valDice 0.7934 t=759s
+it  1250 loss 0.5595 valDice 0.7829 t=949s
+it  1500 loss 0.5553 valDice 0.7871 t=1136s
+BEST valDice 0.7934 | train_time 1136s | TEST dice 0.7984 cldice 0.8269 b0_err 81.0 thin_rec 0.6070 thick_rec 0.9946

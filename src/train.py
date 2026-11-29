@@ -47,12 +47,15 @@ def skeleton_targets(gt, fov, thin_cut, beta):
     sk, cal = calibre_on_skeleton(g)
     tube = ndi.binary_dilation(sk, structure=np.ones((3, 3)))
     thin = ndi.binary_dilation(sk & (cal <= thin_cut), structure=np.ones((3, 3)))
-    return tube.astype(np.float32), (tube + beta * thin).astype(np.float32)
+    # official Skeleton-Recall tube (MIC-DKFZ SkeletonTransform): diamond radius 2, clipped to the vessel mask
+    diamond = ndi.iterate_structure(ndi.generate_binary_structure(2, 1), 2)
+    tube_off = ndi.binary_dilation(sk, structure=diamond) & g
+    return tube.astype(np.float32), (tube + beta * thin).astype(np.float32), tube_off.astype(np.float32)
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--arm", required=True, choices=["A1", "A2", "A3", "A4"])
+    ap.add_argument("--arm", required=True, choices=["A1", "A2", "A3", "A4", "A3o"])
     ap.add_argument("--fold", type=int, required=True)
     ap.add_argument("--seed", type=int, required=True)
     ap.add_argument("--config", default=os.path.join(ROOT, "configs", "default.yaml"))

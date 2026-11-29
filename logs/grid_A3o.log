@@ -1,0 +1,10 @@
+4 runs to do
+[     0s] start A3o f0 s0
+[  1180s] done  ('A3o', 0, 0) rc=0
+[  1185s] start A3o f1 s0
+[  2356s] done  ('A3o', 1, 0) rc=0
+[  2361s] start A3o f2 s0
+[  3501s] done  ('A3o', 2, 0) rc=0
+[  3506s] start A3o f3 s0
+[  4606s] done  ('A3o', 3, 0) rc=0
+GRID FINISHED

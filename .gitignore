@@ -1,0 +1,8 @@
+data/
+outputs/
+*.pt
+*.pth
+*.npz
+__pycache__/
+submission/
+*.zip

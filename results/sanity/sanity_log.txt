@@ -1,0 +1,19 @@
+seed=0
+C1 GT-vs-GT: dice=1.0000 cldice=1.0000 b0_err=0 thin_rec=1.000
+C1 empty-pred: dice=0.0000 thin_rec=0.000 b0_err=19
+C3 determinism: identical = True
+C6 fold 0: train=[21, 22, 23, 24, 25, 26, 27, 33, 34, 37, 38, 39] val=[29, 35, 40] test=[28, 30, 31, 32, 36]
+C6 fold 1: train=[22, 23, 24, 25, 26, 27, 28, 30, 33, 34, 37, 38] val=[31, 32, 36] test=[21, 29, 35, 39, 40]
+C6 fold 2: train=[21, 22, 27, 28, 29, 30, 34, 35, 37, 38, 39, 40] val=[31, 32, 36] test=[23, 24, 25, 26, 33]
+C6 fold 3: train=[21, 23, 24, 25, 26, 28, 29, 30, 33, 35, 39, 40] val=[31, 32, 36] test=[22, 27, 34, 37, 38]
+C6 split integrity: OK (disjoint, each image held out once)
+C2 synthetic breaks (mean over 5 images):
+            dice  cldice  b0_err
+k_breaks                        
+0         1.0000  1.0000     0.0
+5         0.9985  0.9984     2.4
+10        0.9974  0.9967     5.4
+20        0.9945  0.9935    11.0
+40        0.9888  0.9869    23.6
+80        0.9771  0.9738    50.8
+ALL SANITY CHECKS PASSED

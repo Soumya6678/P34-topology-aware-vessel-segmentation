@@ -1,0 +1,21 @@
+# Frozen configuration used for every arm / fold / seed (P34, UCS532).
+data_root: data/DRIVE
+n_folds: 4
+n_val: 3
+split_seed: 2026
+patch: 64
+batch: 16
+iters: 1500          # fixed iteration budget per run (CPU-feasible; chosen from runtime pilot, not from held-out results)
+lr: 0.001
+eval_every: 250      # inner-validation Dice -> checkpoint selection (never held-out)
+unet_base: 16
+unet_levels: 4
+threshold: 0.5       # primary; 0.3 / 0.7 reported as sensitivity
+sens_thresholds: [0.3, 0.5, 0.7]
+cldice_alpha: 0.5    # jocpae/clDice default
+cldice_iters: 10     # soft-skeleton iterations (> max vessel radius on DRIVE)
+skelrec_lambda: 1.0  # Skeleton Recall weight used in the official nnU-Net integration
+thin_beta: 2.0       # A4 extension: thin skeleton pixels weighted 1+beta (predeclared, not swept)
+thin_q: 33           # thin = calibre <= 33rd percentile (fold training images only)
+thick_q: 67          # thick = calibre > 67th percentile
+threads: 4

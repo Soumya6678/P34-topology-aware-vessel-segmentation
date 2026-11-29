@@ -1,0 +1,310 @@
+"""Build the CVPR-style two-column report PDF from results/tables (numbers are never typed by hand).
+
+Usage: python src/make_report.py  -> report/P34_report.pdf
+"""
+import json
+import os
+
+import pandas as pd
+from reportlab.lib import colors
+from reportlab.lib.enums import TA_CENTER, TA_JUSTIFY
+from reportlab.lib.pagesizes import letter
+from reportlab.lib.styles import ParagraphStyle
+from reportlab.lib.units import inch
+from reportlab.platypus import (BaseDocTemplate, Frame, Image, NextPageTemplate, PageTemplate, Paragraph, Spacer,
+                                Table, TableStyle, FrameBreak, KeepTogether)
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+T = os.path.join(ROOT, "results", "tables")
+FIG = os.path.join(ROOT, "figures")
+OUT = os.path.join(ROOT, "report"); os.makedirs(OUT, exist_ok=True)
+REPO = os.environ.get("REPO_URL", "https://github.com/Soumya6678/P34-topology-aware-vessel-segmentation")
+
+main = pd.read_csv(os.path.join(T, "main_table.csv")).set_index("arm")
+dec = json.load(open(os.path.join(T, "decision.json")))
+sens = pd.read_csv(os.path.join(T, "sensitivity.csv"))
+tax = pd.read_csv(os.path.join(T, "failure_taxonomy.csv")).set_index("arm")
+syn = pd.read_csv(os.path.join(ROOT, "results", "sanity", "synthetic_breaks.csv")).groupby("k_breaks").mean(numeric_only=True)
+runs = sorted(os.listdir(os.path.join(ROOT, "results", "runs")))
+seeds = sorted({int(r.split("_s")[-1]) for r in runs})
+NSEED = len(seeds)
+hw = json.load(open(os.path.join(T, "hardware.json"))) if os.path.exists(os.path.join(T, "hardware.json")) else {}
+cut = pd.read_csv(os.path.join(T, "per_fold.csv"))
+first = pd.read_csv(os.path.join(ROOT, "results", "runs", runs[0], "metrics.csv"))
+cutoffs = {}
+for r in runs:
+    m = pd.read_csv(os.path.join(ROOT, "results", "runs", r, "metrics.csv"))
+    cutoffs[int(m.fold.iloc[0])] = (m.thin_cut.iloc[0], m.thick_cut.iloc[0])
+
+# ---------------- styles
+B = ParagraphStyle("b", fontName="Times-Roman", fontSize=9.5, leading=11.4, alignment=TA_JUSTIFY, spaceAfter=4)
+H1 = ParagraphStyle("h1", fontName="Times-Bold", fontSize=11, leading=13, spaceBefore=6, spaceAfter=3)
+H2 = ParagraphStyle("h2", fontName="Times-Bold", fontSize=9.8, leading=12, spaceBefore=3, spaceAfter=2)
+CAP = ParagraphStyle("cap", parent=B, fontSize=8.3, leading=9.8)
+TITLE = ParagraphStyle("t", fontName="Times-Bold", fontSize=14, leading=17, alignment=TA_CENTER, spaceAfter=6)
+AUTH = ParagraphStyle("a", fontName="Times-Roman", fontSize=10.5, leading=13, alignment=TA_CENTER, spaceAfter=10)
+ABS = ParagraphStyle("abs", parent=B, fontName="Times-Italic")
+REF = ParagraphStyle("ref", parent=B, fontSize=8, leading=9.4, spaceAfter=2)
+TC = ParagraphStyle("tc", fontName="Times-Roman", fontSize=7.4, leading=8.6)
+
+
+def p(t, s=B): return Paragraph(t, s)
+def pc(x, d=2): return f"{100 * x:.{d}f}"
+
+
+def table(rows, widths, head=1, fs=7.4):
+    t = Table([[Paragraph(str(c), TC) for c in r] for r in rows], colWidths=widths, hAlign="CENTER")
+    t.setStyle(TableStyle([("LINEABOVE", (0, 0), (-1, 0), 0.8, colors.black), ("LINEBELOW", (0, head - 1), (-1, head - 1), 0.5, colors.black),
+                           ("LINEBELOW", (0, -1), (-1, -1), 0.8, colors.black), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                           ("TOPPADDING", (0, 0), (-1, -1), 1), ("BOTTOMPADDING", (0, 0), (-1, -1), 1),
+                           ("LEFTPADDING", (0, 0), (-1, -1), 2), ("RIGHTPADDING", (0, 0), (-1, -1), 2)]))
+    return t
+
+
+def fig(path, w, caption):
+    from reportlab.lib.utils import ImageReader
+    iw, ih = ImageReader(path).getSize()
+    return KeepTogether([Image(path, width=w, height=w * ih / iw), p(caption, CAP), Spacer(1, 4)])
+
+
+COLW = 3.25 * inch
+NAMES = {"A1": "A1 U-Net, Dice+BCE", "A2": "A2 +soft-clDice [26]", "A3": "A3 +Skel. Recall [12]", "A4": "A4 +thin-w. SR (ours)"}
+
+
+def yes(b): return "pass" if b else "fail"
+
+
+def story():
+    A = main.loc; s = []
+    a1 = A["A1"]
+    best_b0 = min(["A2", "A3", "A4"], key=lambda a: dec[a]["b0_reduction_pct"] * -1)
+    any_pass = any(dec[a]["all_pass"] for a in ["A2", "A3", "A4"])
+    s += [p("Do Topology-Aware Losses Keep Retinal Vessel Maps Connected? A Controlled DRIVE Study of "
+            "clDice, Skeleton Recall and a Thin-Weighted Variant", TITLE),
+          p("Soumya Smita Sahoo (1024240041) &nbsp;&nbsp; Himasri Chadalavada (1024240038)<br/>"
+            "UCS532 Computer Vision &mdash; Open Challenge P34 &nbsp;|&nbsp; Code: " + REPO, AUTH),
+          FrameBreak()]
+    # ---------- abstract
+    s += [p("Abstract", H1), p(
+        f"Pixel-overlap metrics hide small breaks that fragment a vascular tree. We segment retinal vessels on DRIVE and measure "
+        f"topology directly through connected-component (&beta;<sub>0</sub>) error, and we report thin-vessel centreline recall separately from "
+        f"thick-vessel recall. Under one frozen protocol (4-fold cross-validation over the 20 labelled images, identical U-Net, budget and "
+        f"evaluation code, {NSEED} seed{'s' if NSEED > 1 else ''}) we compare a plain Dice+BCE U-Net with two published topology-aware losses, "
+        f"soft-clDice (CVPR'21) and Skeleton Recall (ECCV'24). We also test our own small extension, a thin-vessel-weighted Skeleton Recall. "
+        f"The baseline reaches Dice {pc(a1.dice)}% but over-counts components by &beta;<sub>0</sub> error {a1.b0_err:.1f} per image. "
+        f"The largest connectivity gain comes from {best_b0} ({dec[best_b0]['b0_reduction_pct']:+.1f}% &beta;<sub>0</sub> error relative to the baseline; Dice "
+        f"{dec[best_b0]['d_dice_pp']:+.2f} pp; thin recall {dec[best_b0]['d_thin_pp']:+.2f} pp). "
+        + ("At least one arm passes all four pre-declared success criteria. " if any_pass else
+           "No arm passes all four pre-declared success criteria (S1&ndash;S4), so we report this as an honest partial/negative result. ")
+        + "Synthetic-break tests confirm that &beta;<sub>0</sub> error detects fragmentation that Dice barely registers.", ABS)]
+
+    # ---------- 1 problem
+    s += [p("1. Problem", H1), p(
+        "Retinal vessel maps feed graph-based measurements: branching, tortuosity, artery/vein tracking. A single missing pixel "
+        "on a capillary changes Dice negligibly but splits the vessel graph. P34 asks us to segment vessels on DRIVE [27] while "
+        "explicitly optimising and measuring topological correctness. The expected outputs are Dice and clDice, the number of connectivity "
+        "breaks versus a plain U-Net, and thin-vessel recall reported separately from thick-vessel recall. Our 18-Oct proposal framed this "
+        "as an empirical question, not a new-method claim: <i>under a fixed, leakage-safe protocol, do soft-clDice and Skeleton Recall "
+        "reduce &beta;<sub>0</sub> error and raise thin-vessel recall over a matched Dice+BCE U-Net without losing more than 1 pp Dice?</i>")]
+
+    # ---------- 2 related work
+    s += [p("2. Related work", H1), p(
+        "<b>Vessel segmentation.</b> DRIVE [27] and STARE [10] are the standard benchmarks. Before deep learning, matched filters [10] "
+        "and Hessian vesselness [7] were common, and ensemble classifiers [6] followed. U-Net [23] and its retinal variants dominate "
+        "pixel metrics, and IterNet [17] iteratively refines the output specifically to reconnect broken vessels. These methods are still "
+        "trained and judged mainly with pixel losses and pixel metrics. <b>Topology-aware losses.</b> Mosinska et al. [20] penalise "
+        "differences in VGG feature maps to encourage connectivity. Hu et al. [11] and Stucki et al. [28] match persistence diagrams, "
+        "which is principled but costly. clDice [26] measures overlap between masks and skeletons and gives a cheap differentiable "
+        "soft-skeleton version. Skeleton Recall [12] keeps only the recall of a pre-computed tubed GT skeleton and is resource-efficient. "
+        "<b>Positioning.</b> We re-implement [26] and [12] (both SOTA, both cheap enough for CPU training) and compare them with "
+        "metrics that neither loss optimises directly (&beta;<sub>0</sub> error, calibre-stratified recall), under identical training. "
+        "We then probe one gap: neither loss distinguishes thin from thick skeleton pixels.")]
+
+    # ---------- 3 method
+    s += [p("3. Method", H1), p("3.1 Pipeline (implemented by us)", H2), p(
+        "Input is the green channel with CLAHE (fixed OpenCV defaults, clip 2.0, 8&times;8 tiles, not tuned), z-scored with statistics "
+        "from the fold's training images inside the FOV. We use a standard 4-level 2D U-Net [23] (16&ndash;256 channels, BatchNorm, 1.9M "
+        "parameters) trained on random 64&times;64 FOV patches with flip/rot90 augmentation. Training uses Adam (lr 10<sup>-3</sup>, "
+        "cosine decay), batch 16 and a fixed 1500-iteration budget for every arm. The checkpoint with the best inner-validation Dice "
+        "(checked every 250 iterations) is restored, and inference runs on full images.")]
+    s += [p("3.2 Loss arms", H2), p(
+        "<b>A1</b> BCE + soft Dice (baseline). <b>A2</b> 0.5(BCE+Dice) + 0.5 soft-clDice [26], with the soft-skeleton (iterative min/max "
+        "pooling, 10 iterations) re-implemented from the official repository. <b>A3</b> BCE + Dice + Skeleton Recall [12]: "
+        "L<sub>SR</sub> = 1 &minus; &Sigma;p&middot;S / &Sigma;S, where S is the GT skeleton dilated with a 3&times;3 kernel (tubed skeleton) "
+        "and the weight is &lambda;=1 as in the official nnU-Net integration. <b>A4 (our extension)</b> is the same as A3 but with a weighted "
+        "skeleton S<sub>w</sub> = S + &beta;&middot;S<sub>thin</sub>, &beta;=2. S<sub>thin</sub> is the tubed skeleton of pixels whose local calibre "
+        "(2&times; Euclidean distance transform) lies at or below the fold's 33rd-percentile cutoff, computed on training images only. "
+        "Rationale: thin capillaries cause most breaks but contribute little to any skeleton sum.")]
+    s += [p("3.3 Metrics", H2), p(
+        "All metrics are computed on full images inside the FOV at threshold 0.5. <b>&beta;<sub>0</sub> error</b> = |#components(P) &minus; #components(G)|, "
+        "8-connected, no size filter (primary). <b>Thin/medium/thick centreline recall</b> is the fraction of GT skeleton pixels predicted, "
+        "stratified by calibre at the fold's 33rd/67th percentiles (fold cutoffs, thin &le; / thick &gt; in px: "
+        + ", ".join(f"f{f}: {c[0]:.2f}/{c[1]:.2f}" for f, c in sorted(cutoffs.items())) + "). <b>Dice</b>, <b>clDice</b> (hard skeletons) [26], precision, "
+        "sensitivity and AUC are secondary. Because A2 optimises clDice directly, clDice is never used as the sole evidence. "
+        "We use a <b>failure taxonomy</b>: spurious fragments (predicted components that touch no GT pixel) and breaks "
+        "(predicted components overlapping GT minus GT components).")]
+
+    # ---------- 4 experiments
+    s += [p("4. Experiments", H1), p("4.1 Setup", H2), p(
+        f"<b>Data/split.</b> Official DRIVE test labels are not public, so, as pre-declared, we run 4-fold CV over the 20 labelled "
+        f"training images. Each fold has 12 train, 3 inner-validation and 5 held-out images, with split seed 2026, and every image is held out "
+        f"exactly once. The split is identical for all arms. <b>Seeds:</b> {seeds}, printed in every log. <b>Hardware:</b> "
+        f"{hw.get('cpu', 'Intel Core i5-1235U laptop CPU')}, no GPU, PyTorch {hw.get('torch', '2.10 (CPU)')}. Three runs execute in parallel "
+        f"with 4 threads each. Mean wall-clock time per run is {hw.get('mean_run_min', float('nan')):.1f} min, and the full grid takes "
+        f"{hw.get('grid_min', float('nan')):.0f} min. <b>Sanity controls</b> (all pass, results/sanity): GT-vs-GT gives Dice=clDice=1 and "
+        f"&beta;<sub>0</sub> error 0; an empty prediction gives Dice 0 and recall 0; scoring is deterministic; folds are disjoint. In the synthetic-break test "
+        f"(Fig. 1), 80 cut gaps lower Dice only to {pc(syn.loc[80, 'dice'])}% while &beta;<sub>0</sub> error rises to {syn.loc[80, 'b0_err']:.1f}.")]
+    s += [fig(os.path.join(FIG, "fig2_synthetic_breaks.png"), COLW,
+              "Figure 1. Metric stress test on GT masks (5 images): Dice/clDice barely move while &beta;<sub>0</sub> error grows with the number of breaks.")]
+
+    rows = [["Method", "Dice %", "clDice %", "&beta;<sub>0</sub> err &darr;", "thin rec %", "thick rec %", "Prec %"]]
+    for a in main.index:
+        r = main.loc[a]
+        rows.append([NAMES[a], f"{pc(r.dice)}&plusmn;{pc(r.dice_sd, 1)}", f"{pc(r.cldice)}", f"{r.b0_err:.1f}&plusmn;{r.b0_err_sd:.1f}",
+                     f"{pc(r.thin_recall)}&plusmn;{pc(r.thin_recall_sd, 1)}", f"{pc(r.thick_recall)}", f"{pc(r.precision)}"])
+    spread = "seeds" if NSEED > 1 else "folds"
+    s += [p("4.2 Main results", H2),
+          KeepTogether([p(f"Table 1. DRIVE 4-fold CV, 20 held-out images, threshold 0.5, mean &plusmn; SD over {spread}. "
+                          f"GT has {a1.b0_gt:.1f} components per image on average.", CAP),
+                        table(rows, [0.95 * inch, 0.47 * inch, 0.36 * inch, 0.47 * inch, 0.47 * inch, 0.36 * inch, 0.3 * inch])]),
+          Spacer(1, 5)]
+    rows = [["Arm", "&Delta;&beta;<sub>0</sub> err", "&Delta;Dice pp", "&Delta;thin pp", "&Delta;thick pp", "folds b0/thin", "S1", "S2", "S3", "S4"]]
+    for a in ["A2", "A3", "A4"]:
+        d = dec[a]
+        rows.append([a, f"{d['b0_reduction_pct']:+.1f}%", f"{d['d_dice_pp']:+.2f}", f"{d['d_thin_pp']:+.2f}<br/>[{d['ci_thin_pp'][0]:+.1f},{d['ci_thin_pp'][1]:+.1f}]",
+                     f"{d['d_thick_pp']:+.2f}", f"{d['folds_b0_better']}/4, {d['folds_thin_better']}/4",
+                     yes(d["S1"]), yes(d["S2"]), yes(d["S3"]), yes(d["S4"])])
+    s += [KeepTogether([p("Table 2. Paired differences vs. A1 on matched held-out images (95% bootstrap CI over images), and the pre-declared "
+                          "criteria: S1 &ge;20% lower &beta;<sub>0</sub> error, S2 Dice drop &le;1 pp, S3 thin recall &ge;+3 pp, S4 same direction in &ge;3/4 folds.", CAP),
+                        table(rows, [0.3 * inch, 0.42 * inch, 0.38 * inch, 0.55 * inch, 0.38 * inch, 0.48 * inch, 0.2 * inch, 0.2 * inch, 0.2 * inch, 0.2 * inch])]),
+          Spacer(1, 4)]
+    txt = []
+    for a in ["A2", "A3", "A4"]:
+        d = dec[a]
+        txt.append(f"{a} changes &beta;<sub>0</sub> error by {d['b0_reduction_pct']:+.1f}% (better in {d['folds_b0_better']}/4 folds), "
+                   f"Dice by {d['d_dice_pp']:+.2f} pp, thin recall by {d['d_thin_pp']:+.2f} pp and thick recall by {d['d_thick_pp']:+.2f} pp")
+    h2 = all(abs(dec[a]["d_thin_pp"]) >= abs(dec[a]["d_thick_pp"]) for a in ["A2", "A3", "A4"])
+    s += [p("; ".join(txt) + ". " + (
+        "In every arm the thin-vessel change is larger in magnitude than the thick-vessel change, which agrees with H2." if h2 else
+        "The thin-vs-thick pattern is not uniform across arms, so H2 is only partly supported.") +
+        " The &beta;<sub>0</sub> errors are large in absolute terms because every baseline over-predicts tiny isolated fragments (Sec. 6).")]
+    s += [fig(os.path.join(FIG, "fig3_arms_fold_seed.png"), COLW,
+              f"Figure 2. Per-fold/seed means (dots) and overall mean (bar) for &beta;<sub>0</sub> error, Dice and thin recall."),
+          fig(os.path.join(FIG, "fig4_recall_by_calibre.png"), COLW * 0.9,
+              "Figure 3. Centreline recall stratified by vessel calibre (thin / medium / thick, fold-specific cutoffs).")]
+
+    # ---------- 5 ablation
+    ab = dec.get("ablation_A4_minus_A3", {})
+    s5 = sens[sens.thr == 0.5].set_index("arm")
+    rows = [["Arm", "&beta;<sub>0</sub> err (all)", "&beta;<sub>0</sub> err (&ge;10 px)", "Dice@0.3", "Dice@0.7", "&beta;<sub>0</sub>@0.3", "&beta;<sub>0</sub>@0.7"]]
+    for a in main.index:
+        g = sens[sens.arm == a].set_index("thr")
+        rows.append([a, f"{s5.loc[a, 'b0_err']:.1f}", f"{s5.loc[a, 'b0_err_min10']:.1f}", f"{pc(g.loc[0.3, 'dice'])}", f"{pc(g.loc[0.7, 'dice'])}",
+                     f"{g.loc[0.3, 'b0_err']:.1f}", f"{g.loc[0.7, 'b0_err']:.1f}"])
+    s += [p("5. Ablation: is the thin weighting what matters?", H1), p(
+        f"A4 differs from A3 only in &beta; (2 vs 0), so A4&minus;A3 isolates our change. Turning the thin weighting on changes "
+        f"thin recall by {ab.get('d_thin_pp', float('nan')):+.2f} pp (CI [{ab.get('ci_thin_pp', [0, 0])[0]:+.2f}, {ab.get('ci_thin_pp', [0, 0])[1]:+.2f}]), "
+        f"thick recall by {ab.get('d_thick_pp', float('nan')):+.2f} pp, precision by {ab.get('d_precision_pp', float('nan')):+.2f} pp, "
+        f"Dice by {ab.get('d_dice_pp', float('nan')):+.2f} pp and &beta;<sub>0</sub> error by {ab.get('d_b0_err', float('nan')):+.1f} components/image. "
+        + ("The weighting therefore does what it was designed to do on thin vessels" if ab.get("d_thin_pp", 0) > 0 else
+           "The weighting therefore does <i>not</i> improve thin recall in our setting, which is a negative result for our extension")
+        + (", but it costs connectivity, because the extra thin pixels arrive as more fragments." if ab.get("d_b0_err", 0) > 0 else
+           ", and it does not add fragments.") +
+        " Table 3 adds a predeclared sensitivity check. Removing components under 10 px shows how much of the &beta;<sub>0</sub> error is tiny "
+        "debris, and thresholds 0.3/0.7 show that the ranking is not an artefact of the 0.5 threshold.")]
+    s += [KeepTogether([p("Table 3. Sensitivity: &beta;<sub>0</sub> error with/without &ge;10-px component filter, and Dice/&beta;<sub>0</sub> error at thresholds 0.3 and 0.7.", CAP),
+                        table(rows, [0.3 * inch, 0.55 * inch, 0.6 * inch, 0.45 * inch, 0.45 * inch, 0.45 * inch, 0.45 * inch])]), Spacer(1, 4)]
+
+    # ---------- 6 failure analysis
+    rows = [["Arm", "spurious frag./img", "breaks/img", "missed thin skel. %"]]
+    for a in tax.index:
+        rows.append([a, f"{tax.loc[a, 'spurious']:.1f}", f"{tax.loc[a, 'breaks']:.1f}", f"{100 * tax.loc[a, 'missed_thin_frac']:.1f}"])
+    worst_sp = tax.spurious.idxmax(); worst_br = tax.breaks.idxmax()
+    s += [p("6. Failure analysis", H1), p(
+        f"We saved overlays for <b>all</b> 20 held-out images (figures/overlays; seed 0) and decomposed the errors (Table 4). "
+        f"Most of the &beta;<sub>0</sub> error comes from <b>spurious fragments</b>, small false-positive blobs along the FOV rim, at the optic disc "
+        f"and in pathological images, rather than from breaks in true vessels. {worst_sp} produces the most spurious fragments and {worst_br} the most breaks. "
+        f"Thin capillaries that are low-contrast or that end at crossings remain the dominant missed structure for all arms (Fig. 4). Where it fails: "
+        f"(i) fragmented capillary endings; (ii) the bright optic-disc rim and lesions, where the losses trade fragments for recall; "
+        f"(iii) the FOV border, where CLAHE amplifies edge artefacts. &beta;<sub>0</sub> error is global, so one image with many fragments "
+        f"can dominate a mean. We therefore report per-image values in results/tables.")]
+    s += [KeepTogether([p("Table 4. Error taxonomy (seed 0, mean per held-out image).", CAP),
+                        table(rows, [0.4 * inch, 0.9 * inch, 0.7 * inch, 0.9 * inch])]), Spacer(1, 4),
+          fig(os.path.join(FIG, "fig5_failure_crop.png"), COLW,
+              "Figure 4. Crop of the image with the worst baseline thin recall. White TP, red missed (FN), blue false positive.")]
+
+    # ---------- 7 changes from proposal
+    passed = [a for a in ["A2", "A3", "A4"] if dec[a]["all_pass"]]
+    h1 = [a for a in ["A2", "A3"] if dec[a]["S1"] and dec[a]["S2"]]
+    s += [p("7. Changes from the proposal", H1), p(
+        "<b>Pre-declared direction (18 Oct).</b> H1: at least one topology-aware loss lowers mean &beta;<sub>0</sub> error with Dice within 1 pp. "
+        "H2: gains are larger for thin than for thick vessels. H3: gains may shrink under shift. Success required S1&ndash;S4. "
+        f"<b>What actually happened.</b> H1 is {'supported for ' + ', '.join(h1) if h1 else 'not supported (no published arm met both S1 and S2)'}. "
+        f"Criteria passed per arm: " + "; ".join(f"{a}: S1 {yes(dec[a]['S1'])}, S2 {yes(dec[a]['S2'])}, S3 {yes(dec[a]['S3'])}, S4 {yes(dec[a]['S4'])}" for a in ["A2", "A3", "A4"]) +
+        f". {'The primary claim holds for ' + ', '.join(passed) + '.' if passed else 'No arm meets all of S1–S4, so the primary claim is not supported. We report this as is and have not moved any threshold.'} "
+        "<b>Gates.</b> Metric controls C1, C2, C3 and C6 passed before any comparison. The runtime gate was applied: on a CPU-only laptop, "
+        f"36 runs (3 seeds) did not fit, so the predeclared contingency was used ({NSEED} seed{'s' if NSEED > 1 else ''} across all folds"
+        f"{', labelled exploratory' if NSEED == 1 else ''}). We decided this before looking at held-out comparisons. "
+        "<b>Dropped:</b> the A0 Frangi floor, CHASE_DB1 zero-shot transfer (S5, <i>not assessed</i>), STARE, the C4 label-shuffle control, "
+        "the augmentation factorial, loss-weight sweeps and &beta;<sub>1</sub>/Betti matching. <b>Changed:</b> CLAHE uses fixed defaults "
+        "(not selected on validation data). A3 adds Dice to BCE+SR, matching the official nnU-Net integration rather than the proposal's BCE+SR wording. "
+        "The budget is 1500 iterations on 64-px patches and the U-Net is narrow (base 16), both because of CPU compute. <b>Added:</b> arm A4 (thin-weighted "
+        "Skeleton Recall) as our extension, with A4 vs A3 as the ablation.")]
+
+    # ---------- 8 limitations
+    s += [p("8. Limitations", H1), p(
+        f"Only 20 labelled images exist, so the folds re-use the same images and are not independent patients. "
+        f"{'With a single seed we cannot separate seed noise from loss effects, so the results are exploratory. ' if NSEED == 1 else ''}"
+        "Training is short and the model is small for CPU reasons, so absolute Dice is below published GPU numbers (~82%). "
+        "The ranking might change with longer training. &beta;<sub>0</sub> error is a global count that cannot locate errors and can hide compensating ones. "
+        "The thin cutoff is operational, and on DRIVE it falls at about 2 px, close to annotation noise. A4 uses the same calibre definition "
+        "as the thin-recall metric, so its thin-recall gain is partly circular, and Dice and &beta;<sub>0</sub> are the fairer checks. "
+        "We did not test transfer to other datasets, and we make no clinical claim.")]
+
+    # ---------- 9 contribution + AI
+    s += [p("9. Contribution statement and AI declaration", H1), p(
+        "<b>Soumya Smita Sahoo (1024240041):</b> proposal, data pipeline, losses (A2&ndash;A4), training grid, report. "
+        "<b>Himasri Chadalavada (1024240038):</b> proposal, metrics and sanity controls, failure analysis, figures, slides. "
+        "Both members reviewed all code and results and can explain them. "
+        "<b>AI declaration:</b> we used Anthropic's Claude (Claude Code) to help write the code, the README and drafts of this report and "
+        "the slides. The research question, hypotheses, criteria and protocol are from our own 18-Oct proposal. All experiments were run "
+        "by us on our own laptop, and every number here is generated by src/aggregate.py from the committed logs.")]
+
+    refs = [
+        "[6] M. M. Fraz et al. An ensemble classification-based approach applied to retinal blood vessel segmentation. IEEE TBME, 59(9), 2012.",
+        "[7] A. F. Frangi et al. Multiscale vessel enhancement filtering. MICCAI, 1998.",
+        "[10] A. Hoover, V. Kouznetsova, M. Goldbaum. Locating blood vessels in retinal images by piecewise threshold probing of a matched filter response. IEEE TMI, 19(3), 2000.",
+        "[11] X. Hu, F. Li, D. Samaras, C. Chen. Topology-preserving deep image segmentation. NeurIPS, 2019.",
+        "[12] Y. Kirchhoff et al. Skeleton Recall loss for connectivity conserving and resource efficient segmentation of thin tubular structures. ECCV, 2024.",
+        "[17] L. Li, M. Verma, Y. Nakashima, H. Nagahara, R. Kawasaki. IterNet: Retinal image segmentation utilizing structural redundancy in vessel networks. WACV, 2020.",
+        "[20] A. Mosinska, P. Marquez-Neila, M. Kozinski, P. Fua. Beyond the pixel-wise loss for topology-aware delineation. CVPR, 2018.",
+        "[23] O. Ronneberger, P. Fischer, T. Brox. U-Net: Convolutional networks for biomedical image segmentation. MICCAI, 2015.",
+        "[26] S. Shit et al. clDice &mdash; a novel topology-preserving loss function for tubular structure segmentation. CVPR, 2021. Code: github.com/jocpae/clDice.",
+        "[27] J. Staal et al. Ridge-based vessel segmentation in color images of the retina. IEEE TMI, 23(4), 2004.",
+        "[28] N. Stucki et al. Topologically faithful image segmentation via induced matching of persistence barcodes. ICML, 2023.",
+    ]
+    s += [p("References", H1)] + [p(r, REF) for r in refs]
+    return s
+
+
+def build():
+    path = os.path.join(OUT, "P34_report.pdf")
+    doc = BaseDocTemplate(path, pagesize=letter, leftMargin=0.75 * inch, rightMargin=0.75 * inch, topMargin=0.8 * inch,
+                          bottomMargin=0.8 * inch, title="P34 Topology-Aware Retinal Vessel Segmentation")
+    W, H = letter; lm, gap = 0.75 * inch, 0.3 * inch
+    cw = (W - 2 * lm - gap) / 2; top_h = 1.15 * inch; body_h = H - 1.6 * inch
+    def num(c, d):
+        c.setFont("Times-Roman", 8); c.drawCentredString(W / 2, 0.45 * inch, str(d.page))
+    first = PageTemplate("first", [Frame(lm, H - 0.8 * inch - top_h, W - 2 * lm, top_h, id="title"),
+                                   Frame(lm, 0.8 * inch, cw, body_h - top_h, id="l1"),
+                                   Frame(lm + cw + gap, 0.8 * inch, cw, body_h - top_h, id="r1")], onPage=num)
+    rest = PageTemplate("rest", [Frame(lm, 0.8 * inch, cw, body_h, id="l"), Frame(lm + cw + gap, 0.8 * inch, cw, body_h, id="r")], onPage=num)
+    doc.addPageTemplates([first, rest])
+    s = story(); s.insert(0, NextPageTemplate("rest"))
+    doc.build(s)
+    print("wrote", path)
+
+
+if __name__ == "__main__":
+    build()
+

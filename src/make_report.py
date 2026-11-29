@@ -38,15 +38,15 @@ for r in runs:
     cutoffs[int(m.fold.iloc[0])] = (m.thin_cut.iloc[0], m.thick_cut.iloc[0])
 
 # ---------------- styles
-B = ParagraphStyle("b", fontName="Times-Roman", fontSize=9.5, leading=11.4, alignment=TA_JUSTIFY, spaceAfter=4)
+B = ParagraphStyle("b", fontName="Times-Roman", fontSize=10, leading=12, alignment=TA_JUSTIFY, spaceAfter=4)
 H1 = ParagraphStyle("h1", fontName="Times-Bold", fontSize=11, leading=13, spaceBefore=6, spaceAfter=3)
 H2 = ParagraphStyle("h2", fontName="Times-Bold", fontSize=9.8, leading=12, spaceBefore=3, spaceAfter=2)
-CAP = ParagraphStyle("cap", parent=B, fontSize=8.3, leading=9.8)
+CAP = ParagraphStyle("cap", parent=B, fontSize=9, leading=10.6)
 TITLE = ParagraphStyle("t", fontName="Times-Bold", fontSize=14, leading=17, alignment=TA_CENTER, spaceAfter=6)
 AUTH = ParagraphStyle("a", fontName="Times-Roman", fontSize=10.5, leading=13, alignment=TA_CENTER, spaceAfter=10)
 ABS = ParagraphStyle("abs", parent=B, fontName="Times-Italic")
 REF = ParagraphStyle("ref", parent=B, fontSize=8, leading=9.4, spaceAfter=2)
-TC = ParagraphStyle("tc", fontName="Times-Roman", fontSize=7.4, leading=8.6)
+TC = ParagraphStyle("tc", fontName="Times-Roman", fontSize=8, leading=9.4)
 
 
 def p(t, s=B): return Paragraph(t, s)
@@ -165,6 +165,9 @@ def story():
         f"(Fig. 1), 80 cut gaps lower Dice only to {pc(syn.loc[80, 'dice'])}% while &beta;<sub>0</sub> error rises to {syn.loc[80, 'b0_err']:.1f}.")]
     s += [fig(os.path.join(FIG, "fig2_synthetic_breaks.png"), COLW,
               "Figure 1. Metric stress test on GT masks (5 images): Dice/clDice barely move while &beta;<sub>0</sub> error grows with the number of breaks.")]
+    s += [fig(os.path.join(FIG, "fig6_val_curves.png"), COLW * 0.95,
+              "Figure 2. Inner-validation Dice during training (mean over folds/seeds). All arms reach their plateau within the 1500-iteration budget, "
+              "and the checkpoint is chosen on this curve only, never on held-out images.")]
 
     rows = [["Method", "Dice %", "clDice %", "&beta;<sub>0</sub> err &darr;", "thin rec %", "thick rec %", "Prec %"]]
     for a in main.index:
@@ -198,9 +201,38 @@ def story():
         "The thin-vs-thick pattern is not uniform across arms, so H2 is only partly supported.") +
         " The &beta;<sub>0</sub> errors are large in absolute terms because every baseline over-predicts tiny isolated fragments (Sec. 6).")]
     s += [fig(os.path.join(FIG, "fig3_arms_fold_seed.png"), COLW,
-              f"Figure 2. Per-fold/seed means (dots) and overall mean (bar) for &beta;<sub>0</sub> error, Dice and thin recall."),
+              f"Figure 3. Per-fold/seed means (dots) and overall mean (bar) for &beta;<sub>0</sub> error, Dice and thin recall."),
           fig(os.path.join(FIG, "fig4_recall_by_calibre.png"), COLW * 0.9,
-              "Figure 3. Centreline recall stratified by vessel calibre (thin / medium / thick, fold-specific cutoffs).")]
+              "Figure 3b. Centreline recall stratified by vessel calibre (thin / medium / thick, fold-specific cutoffs).")]
+
+    pf = pd.read_csv(os.path.join(T, "per_fold.csv"))
+    rows = [["Arm", "Fold", "Dice %", "&beta;<sub>0</sub> err", "thin %", "thick %"]]
+    for _, r in pf.iterrows():
+        rows.append([r.arm, int(r.fold), pc(r.dice), f"{r.b0_err:.1f}", pc(r.thin_recall), pc(r.thick_recall)])
+    s += [KeepTogether([p("Table 5. Per-fold results (mean over the 5 held-out images of each fold). The direction of every topology effect "
+                          "vs. A1 is the same in all four folds (S4).", CAP),
+                        table(rows, [0.5 * inch, 0.4 * inch, 0.55 * inch, 0.55 * inch, 0.55 * inch, 0.55 * inch])]), Spacer(1, 4)]
+    rows = [["Arm", "Sensitivity %", "Precision %", "AUC %", "medium rec. %", "&beta;<sub>0</sub>(P) / &beta;<sub>0</sub>(G)"]]
+    for a in main.index:
+        r = main.loc[a]
+        rows.append([a, pc(r.sensitivity), pc(r.precision), pc(r.auc), pc(r.medium_recall), f"{r.b0_pred:.1f} / {r.b0_gt:.1f}"])
+    s += [KeepTogether([p("Table 6. Secondary metrics (held-out, threshold 0.5). AUC uses probability maps.", CAP),
+                        table(rows, [0.45 * inch, 0.6 * inch, 0.55 * inch, 0.45 * inch, 0.6 * inch, 0.65 * inch])]), Spacer(1, 4)]
+    a2, a3 = dec.get("A2", {}), dec.get("A3", {})
+    s += [p("4.4 Answering the research question", H2), p(
+        f"<b>Which loss keeps maps connected?</b> soft-clDice gives the cleanest trade-off: &beta;<sub>0</sub> error {-a2.get('b0_reduction_pct', 0):+.1f}% "
+        f"with Dice {a2.get('d_dice_pp', 0):+.2f} pp, consistent in all folds. <b>Which recovers thin vessels?</b> Skeleton Recall "
+        f"(thin recall {a3.get('d_thin_pp', 0):+.2f} pp), but it buys recall with false positives. Sensitivity rises while precision falls (Table 6), so "
+        f"Dice drops by more than the 1 pp guardrail. <b>Why the baseline matters.</b> A plain Dice+BCE U-Net with the same architecture, budget and "
+        f"checkpoint rule isolates the loss as the only difference. Without it, a gain could come from the recipe (gap G3 in our proposal). "
+        f"<b>Pixel metrics hide topology.</b> The arms differ by at most a few Dice points but by more than 2&times; in &beta;<sub>0</sub> error, "
+        f"and AUC is almost identical across arms. This confirms the P34 premise that pixel scores alone cannot rank vessel maps for graph analysis.")]
+    s += [p("4.5 Reproducibility", H2), p(
+        "The repository contains only code, configs, per-run logs (results/runs/&lt;arm&gt;_f&lt;fold&gt;_s&lt;seed&gt;/log.txt with seed, "
+        "split, normalisation statistics, calibre cutoffs, validation curve and final scores), per-image metric CSVs, and every table and figure. "
+        "One command (bash run_all.sh) reruns the sanity checks, the training grid, the official-code check, aggregation and failure analysis, and "
+        "python finalize.py regenerates this PDF and the slides from those tables. No dataset or checkpoint is committed, and DRIVE has to be "
+        "downloaded from the link in the README. Training uses no GPU, so the results can be reproduced on a standard laptop.")]
 
     # ---------- 5 ablation
     ab = dec.get("ablation_A4_minus_A3", {})
@@ -254,7 +286,10 @@ def story():
     s += [KeepTogether([p("Table 4. Error taxonomy (seed 0, mean per held-out image).", CAP),
                         table(rows, [0.4 * inch, 0.9 * inch, 0.7 * inch, 0.9 * inch])]), Spacer(1, 4),
           fig(os.path.join(FIG, "fig5_failure_crop.png"), COLW,
-              "Figure 4. Crop of the image with the worst baseline thin recall. White TP, red missed (FN), blue false positive.")]
+              "Figure 4. Crop of the image with the worst baseline thin recall. White TP, red missed (FN), blue false positive."),
+          fig(os.path.join(FIG, "overlays", "img25.png"), COLW,
+              "Figure 5. Full held-out image 25 (fold 2) for all arms with per-arm spurious/break counts. White TP, red missed, blue false positive. "
+              "Overlays for all 20 images are in figures/overlays.")]
 
     # ---------- 7 changes from proposal
     passed = [a for a in ARMS if dec[a]["all_pass"]]

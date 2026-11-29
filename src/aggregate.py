@@ -173,6 +173,14 @@ def main():
     ax.set_xticks(np.arange(3) + w * (len(arms) - 1) / 2); ax.set_xticklabels(["thin", "medium", "thick"])
     ax.set_ylabel("centreline recall"); ax.set_ylim(0.4, 1.0); ax.legend(fontsize=7, ncol=4)
     fig.tight_layout(); fig.savefig(os.path.join(FIG, "fig4_recall_by_calibre.png"), dpi=200); plt.close(fig)
+    fig, ax = plt.subplots(figsize=(5, 2.6))
+    for a in arms:
+        cs = [pd.read_csv(os.path.join(ROOT, "results", "runs", f"{a}_f{fo}_s{sd}", "val_curve.csv"))
+              for fo in range(4) for sd in used]
+        c = pd.concat(cs).groupby("iter").val_dice.mean()
+        ax.plot(c.index, c.values, "o-", ms=3, color=cols[a], label=a)
+    ax.set_xlabel("training iteration"); ax.set_ylabel("inner-val Dice"); ax.legend(fontsize=7, ncol=5)
+    fig.tight_layout(); fig.savefig(os.path.join(FIG, "fig6_val_curves.png"), dpi=200); plt.close(fig)
     P("\nfigures written to figures/")
 
 

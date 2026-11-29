@@ -300,9 +300,13 @@ def story():
         f"<b>What actually happened.</b> H1 is {'supported for ' + ', '.join(h1) if h1 else 'not supported (no published arm met both S1 and S2)'}. "
         f"Criteria passed per arm: " + "; ".join(f"{a}: S1 {yes(dec[a]['S1'])}, S2 {yes(dec[a]['S2'])}, S3 {yes(dec[a]['S3'])}, S4 {yes(dec[a]['S4'])}" for a in ARMS) +
         f". {'The primary claim holds for ' + ', '.join(passed) + '.' if passed else 'No arm meets all of S1–S4, so the primary claim is not supported. We report this as is and have not moved any threshold.'} "
-        "<b>Gates.</b> Metric controls C1, C2, C3 and C6 passed before any comparison. The runtime gate was applied: on a CPU-only laptop, "
-        f"36 runs (3 seeds) did not fit, so the predeclared contingency was used ({NSEED} seed{'s' if NSEED > 1 else ''} across all folds"
-        f"{', labelled exploratory' if NSEED == 1 else ''}). We decided this before looking at held-out comparisons. "
+        "<b>Gates.</b> Metric controls C1, C2, C3 and C6 passed before any comparison. "
+        + (f"The full pre-declared seed plan (seeds {seeds}) was completed on a CPU-only laptop, in stages: one complete matched seed first, "
+           f"then the remaining seeds, as in proposal Sec. 5.3 ({len(runs)} runs including the extra A3o arm). The fixed seed list came before any results were seen. "
+           if NSEED >= 3 else
+           f"The runtime gate was applied: on a CPU-only laptop, 36 runs (3 seeds) did not fit, so the predeclared contingency was used "
+           f"({NSEED} seed{'s' if NSEED > 1 else ''} across all folds{', labelled exploratory' if NSEED == 1 else ''}). "
+           "We decided this before looking at held-out comparisons. ") +
         "<b>Dropped:</b> the A0 Frangi floor, CHASE_DB1 zero-shot transfer (S5, <i>not assessed</i>), STARE, the C4 label-shuffle control, "
         "the augmentation factorial, loss-weight sweeps and &beta;<sub>1</sub>/Betti matching. <b>Changed:</b> CLAHE uses fixed defaults "
         "(not selected on validation data). A3 adds Dice to BCE+SR, matching the official nnU-Net integration rather than the proposal's BCE+SR wording. "

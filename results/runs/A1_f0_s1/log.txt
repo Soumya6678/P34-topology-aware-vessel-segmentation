@@ -5,3 +5,4 @@ NORM mean=115.056 std=31.486 | CALIBRE thin<= 2.000px thick> 4.000px (train imgs
 it   250 loss 0.7513 valDice 0.7713 t=156s
 it   500 loss 0.4612 valDice 0.7951 t=314s
 it   750 loss 0.4193 valDice 0.8070 t=470s
+it  1000 loss 0.3940 valDice 0.8045 t=637s

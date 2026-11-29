@@ -43,7 +43,7 @@ def slide(title, bullets, img=None, img_w=6.0, size=24):
 
 
 def add_table(s, rows, left, top, width, size=24):
-    shp = s.shapes.add_table(len(rows), len(rows[0]), Inches(left), Inches(top), Inches(width), Inches(0.55 * len(rows)))
+    shp = s.shapes.add_table(len(rows), len(rows[0]), Inches(left), Inches(top), Inches(width), Inches(0.5 * len(rows)))
     for i, row in enumerate(rows):
         for j, v in enumerate(row):
             c = shp.table.cell(i, j); c.text = str(v)
@@ -90,7 +90,7 @@ rows = [["Arm", "Dice %", "clDice %", "β0 err", "thin %", "thick %"]]
 for a in main.index:
     r = main.loc[a]; rows.append([a, pc(r.dice), pc(r.cldice), f"{r.b0_err:.1f}", pc(r.thin_recall), pc(r.thick_recall)])
 add_table(s, rows, 0.6, 1.5, 12.0)
-tf = s.shapes.add_textbox(Inches(0.6), Inches(4.6), Inches(12), Inches(2.5)).text_frame; tf.word_wrap = True
+tf = s.shapes.add_textbox(Inches(0.6), Inches(5.0), Inches(12), Inches(2.3)).text_frame; tf.word_wrap = True
 lines = [f"{a}: β0 error {-dec[a]['b0_reduction_pct']:+.1f}%, Dice {dec[a]['d_dice_pp']:+.2f} pp, thin {dec[a]['d_thin_pp']:+.2f} pp vs A1"
          for a in [x for x in ["A2", "A3", "A3o", "A4"] if x in dec]]
 for i, l in enumerate(lines):
